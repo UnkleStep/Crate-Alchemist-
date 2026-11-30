@@ -1,5 +1,7 @@
 // Port of track-core.js. Arrays that are Float32Array in the JS are float
 // here and everything else is double, so results match the browser closely.
+#include <cstdint>
+#include <cstddef>
 #include "crate/TrackReader.h"
 
 #include <algorithm>

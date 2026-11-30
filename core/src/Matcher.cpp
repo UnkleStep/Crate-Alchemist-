@@ -1,3 +1,5 @@
+#include <cstdint>
+#include <cstddef>
 #include "crate/Matcher.h"
 
 #include <algorithm>

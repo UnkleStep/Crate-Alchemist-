@@ -2,6 +2,8 @@
 // Header-only, no dependencies. Good enough for the files the web app writes;
 // not a general-purpose validator.
 #pragma once
+#include <cstdint>
+#include <cstddef>
 #include <cmath>
 #include <cstdio>
 #include <map>

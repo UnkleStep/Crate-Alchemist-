@@ -1,3 +1,5 @@
+#include <cstdint>
+#include <cstddef>
 #include "crate/Render.h"
 
 #include <algorithm>
