@@ -1,0 +1,43 @@
+# Builds the Crate Alchemist Listen VST3 for Windows on GitHub's own machines.
+# Push to the repo (or press "Run workflow"), then download the
+# "CrateAlchemistListen-VST3-Windows" artifact from the run's page.
+name: Build Windows VST3
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test the matching core
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+
+  windows-vst3:
+    runs-on: windows-latest
+    needs: core-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure (downloads JUCE 8.0.15)
+        run: cmake -S . -B build -A x64 -DCA_BUILD_PLUGIN=ON
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Core tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Upload the VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrateAlchemistListen-VST3-Windows
+          path: build/CrateAlchemistListen_artefacts/Release/VST3/
+          if-no-files-found: error
+      - name: Upload the standalone app
+        uses: actions/upload-artifact@v4
+        with:
+          name: CrateAlchemistListen-Standalone-Windows
+          path: build/CrateAlchemistListen_artefacts/Release/Standalone/
+          if-no-files-found: warn
