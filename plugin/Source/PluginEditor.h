@@ -48,6 +48,7 @@ private:
     void timerCallback() override;
     void refresh();
     void refreshRow (int i);
+    void refreshHint (int i);
     void chooseIndex();
     void chooseFolder();
     void chooseSaveFolder();

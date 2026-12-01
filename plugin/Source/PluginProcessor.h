@@ -23,6 +23,8 @@ public:
     static constexpr int numSlots = AuditionEngine::numSlots;
 
     enum class ListenState { idle, waiting, capturing, analyzing };
+    // Whether a pick's audio is ready to play, and if not, why.
+    enum class PickAudio { none, noFolder, notFound, loading, ready, unreadable };
 
     CrateProcessor();
     ~CrateProcessor() override;
@@ -84,7 +86,10 @@ public:
 
     // The rendered WAV for drag-out (44.1 kHz, 24-bit), or a non-existent File while it renders.
     juce::File getExportFile (int slot) const { return exportFiles[(size_t) slot]; }
-    bool isRendering (int slot) const { return rendering[(size_t) slot]; }
+    bool isRendering (int slot) const { return pickAudio[(size_t) slot] == PickAudio::loading; }
+    PickAudio getPickAudio (int slot) const { return pickAudio[(size_t) slot]; }
+    bool isHostPlaying() const { return hostPlaying.load(); }
+    bool isScanning() const { return scanning; }
     // Writes every ready pick into a folder. Returns how many were written.
     int saveAll (const juce::File& folder);
 
@@ -98,6 +103,7 @@ private:
     void renderSlot (int slot);
     void renderAll();
     void setStatus (const juce::String& s);
+    void scanFolder();
     crate::Reference makeReference() const;
 
     SampleLibrary library;
@@ -120,6 +126,7 @@ private:
 
     // Host transport, written by the audio thread.
     std::atomic<double> hostBpm { 120.0 };
+    std::atomic<bool> hostPlaying { false };
     double renderedBpm = 0.0, lastSeenBpm = 0.0;
     int bpmSteadyTicks = 0;
     double currentSampleRate = 44100.0;
@@ -129,7 +136,8 @@ private:
     juce::ThreadPool pool { 2 };
     std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>> (true);
     std::array<int, numSlots> renderGen {};
-    std::array<bool, numSlots> rendering {};
+    std::array<PickAudio, numSlots> pickAudio {};
+    bool scanning = false;
     std::array<juce::File, numSlots> exportFiles;
     juce::File exportFolder;
 

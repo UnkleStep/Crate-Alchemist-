@@ -87,6 +87,7 @@ void CrateProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     }
     if (bpm > 20.0 && bpm < 400.0)
         hostBpm.store (bpm);
+    hostPlaying.store (playing);
 
     // Listen: mono mixdown of what comes in, before the picks are added.
     int state = listenState.load();
@@ -177,7 +178,8 @@ void CrateProcessor::applyReference (crate::Profile profile)
     const auto& f = reference->feel;
     setStatus ("Heard " + keyName (*project.manualKey) + " (" + juce::String (crate::camelot (reference->key.pc, reference->key.mode))
                + "), " + juce::String (f.brightnessLabel) + " and " + juce::String (f.busynessLabel)
-               + ", at " + juce::String (hostBpm.load(), 1) + " BPM.");
+               + ", at " + juce::String (hostBpm.load(), 1) + " BPM."
+               + (library.rootFolder() == juce::File() ? " Press Samples folder... to hear the picks." : ""));
 }
 
 crate::Reference CrateProcessor::makeReference() const
@@ -321,7 +323,7 @@ void CrateProcessor::renderSlot (int i)
     {
         audition.setLoop (i, nullptr);
         exportFiles[(size_t) i] = {};
-        rendering[(size_t) i] = false;
+        pickAudio[(size_t) i] = PickAudio::none;
         return;
     }
     const auto file = library.fileFor (s->relPath);
@@ -329,8 +331,8 @@ void CrateProcessor::renderSlot (int i)
     {
         audition.setLoop (i, nullptr);
         exportFiles[(size_t) i] = {};
-        rendering[(size_t) i] = false;
-        setStatus ("Can't find " + juce::String (s->relPath) + " in your samples folder.");
+        pickAudio[(size_t) i] = library.rootFolder() == juce::File() ? PickAudio::noFolder : PickAudio::notFound;
+        sendChangeMessage();
         return;
     }
 
@@ -350,7 +352,7 @@ void CrateProcessor::renderSlot (int i)
                                        + keyText.replace ("#", "s").replace (" ", "")) + ".wav";
     const auto outFile = exportFolder.getChildFile (outName);
     const double hostRate = currentSampleRate;
-    rendering[(size_t) i] = true;
+    pickAudio[(size_t) i] = PickAudio::loading;
     sendChangeMessage();
 
     pool.addJob ([this, i, gen, file, rq, hostRate, outFile, a = alive]
@@ -362,7 +364,7 @@ void CrateProcessor::renderSlot (int i)
             juce::MessageManager::callAsync ([this, i, gen, a, file]
             {
                 if (! a->load() || gen != renderGen[(size_t) i]) return;
-                rendering[(size_t) i] = false;
+                pickAudio[(size_t) i] = PickAudio::unreadable;
                 setStatus ("Couldn't read " + file.getFileName() + ".");
             });
             return;
@@ -404,9 +406,10 @@ void CrateProcessor::renderSlot (int i)
         {
             if (! a->load() || gen != renderGen[(size_t) i])
                 return;
-            audition.setLoop (i, std::make_unique<juce::AudioBuffer<float>> (*loop));
+            const bool ok = loop->getNumSamples() > 0;
+            audition.setLoop (i, ok ? std::make_unique<juce::AudioBuffer<float>> (*loop) : nullptr);
             exportFiles[(size_t) i] = wrote ? outFile : juce::File();
-            rendering[(size_t) i] = false;
+            pickAudio[(size_t) i] = ok ? PickAudio::ready : PickAudio::unreadable;
             sendChangeMessage();
         });
     });
@@ -447,11 +450,37 @@ juce::String CrateProcessor::loadIndex (const juce::File& file)
 void CrateProcessor::setSamplesFolder (const juce::File& folder)
 {
     library.setRoot (folder);
-    const int total = (int) library.data().samples.size();
-    if (total > 0)
-        setStatus ("Found " + juce::String (library.countFound()) + " of " + juce::String (total) + " sounds in " + folder.getFileName() + ".");
-    renderAll();
-    sendChangeMessage();
+    scanFolder();
+}
+
+void CrateProcessor::scanFolder()
+{
+    const auto folder = library.rootFolder();
+    if (! folder.isDirectory())
+        return;
+    scanning = true;
+    setStatus ("Looking through " + folder.getFileName() + "...");
+    renderAll(); // whatever is already found by path can start now
+    pool.addJob ([this, folder, a = alive]
+    {
+        auto names = SampleLibrary::scanNames (folder);
+        juce::MessageManager::callAsync ([this, a, folder, names]
+        {
+            if (! a->load() || library.rootFolder() != folder)
+                return;
+            library.setNameIndex (names);
+            scanning = false;
+            const int total = (int) library.data().samples.size();
+            if (total > 0)
+            {
+                const int found = library.countFound();
+                setStatus ("Found " + juce::String (found) + " of " + juce::String (total) + " sounds in " + folder.getFileName() + "."
+                           + (found == 0 ? " Pick the folder that holds the packs you loaded in the web app." : ""));
+            }
+            renderAll();
+            sendChangeMessage();
+        });
+    });
 }
 
 // ---------------------------------------------------------------- timer and status
@@ -540,11 +569,14 @@ void CrateProcessor::setStateInformation (const void* data, int sizeInBytes)
             audition.setVolume (i, (float) e->getDoubleAttribute ("vol", 0.8));
         }
         const juce::File root (xml->getStringAttribute ("root"));
-        if (root.isDirectory())
-            library.setRoot (root);
         const juce::File index (xml->getStringAttribute ("index"));
         if (index.existsAsFile() && library.loadIndex (index).isEmpty())
             rerank (true);
+        if (root.isDirectory())
+        {
+            library.setRoot (root);
+            scanFolder();
+        }
         setStatus (reference ? "Picked up where you left off." : status);
     });
 }

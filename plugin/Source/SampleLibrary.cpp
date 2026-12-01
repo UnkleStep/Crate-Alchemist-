@@ -37,7 +37,50 @@ juce::File SampleLibrary::fileFor (const std::string& relPath) const
     for (auto& f : tries)
         if (f.existsAsFile())
             return f;
-    return {};
+
+    // Fall back to the file name, anywhere under the folder. With several
+    // files of the same name, take the one whose folders match the most.
+    if (names == nullptr)
+        return {};
+    const auto it = names->find (rel.fromLastOccurrenceOf ("/", false, false).toLowerCase().toStdString());
+    if (it == names->end() || it->second.empty())
+        return {};
+    juce::StringArray want;
+    want.addTokens (rel.toLowerCase(), "/", {});
+    juce::File best;
+    int bestScore = -1;
+    for (const auto& f : it->second)
+    {
+        int score = 0;
+        auto dir = f.getParentDirectory();
+        for (int k = want.size() - 2; k >= 0 && dir != root && dir.getParentDirectory() != dir; --k)
+        {
+            if (dir.getFileName().toLowerCase() != want[k])
+                break;
+            ++score;
+            dir = dir.getParentDirectory();
+        }
+        if (score > bestScore && f.existsAsFile())
+        {
+            best = f;
+            bestScore = score;
+        }
+    }
+    return best;
+}
+
+std::shared_ptr<const SampleLibrary::NameIndex> SampleLibrary::scanNames (const juce::File& folder)
+{
+    auto index = std::make_shared<NameIndex>();
+    int seen = 0;
+    for (const auto& entry : juce::RangedDirectoryIterator (folder, true, "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", juce::File::findFiles))
+    {
+        const auto f = entry.getFile();
+        (*index)[f.getFileName().toLowerCase().toStdString()].push_back (f);
+        if (++seen >= 300000)
+            break;
+    }
+    return index;
 }
 
 int SampleLibrary::countFound() const

@@ -22,7 +22,7 @@ void CrateEditor::DragHandle::paint (juce::Graphics& g)
     const bool ready = proc.getExportFile (index).existsAsFile();
     g.setColour (ready ? accent : dim.withAlpha (0.4f));
     g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (1.5f), 4.0f, 1.2f);
-    g.setFont (12.0f);
+    g.setFont (juce::FontOptions (12.0f));
     g.drawFittedText (proc.isRendering (index) ? "..." : "Drag", getLocalBounds(), juce::Justification::centred, 1);
 }
 
@@ -44,7 +44,7 @@ CrateEditor::CrateEditor (CrateProcessor& p)
 {
     auto style = [] (juce::Label& l, float size, juce::Colour c)
     {
-        l.setFont (size);
+        l.setFont (juce::FontOptions (size));
         l.setColour (juce::Label::textColourId, c);
     };
 
@@ -142,7 +142,7 @@ void CrateEditor::paint (juce::Graphics& g)
     g.setColour (panel);
     g.fillRoundedRectangle (getLocalBounds().reduced (10).withTop (178).toFloat(), 8.0f);
     g.setColour (accent);
-    g.setFont (juce::Font (20.0f, juce::Font::bold));
+    g.setFont (juce::FontOptions (20.0f, juce::Font::bold));
     g.drawText ("Crate Alchemist Listen", 16, 10, 400, 28, juce::Justification::centredLeft);
 }
 
@@ -204,8 +204,11 @@ void CrateEditor::timerCallback()
     if (st == CrateProcessor::ListenState::capturing)
         listen.setButtonText ("Stop " + juce::String (juce::roundToInt (proc.getListenProgress() * 100.0f)) + "%");
     tempo.setText (juce::String (proc.getHostBpm(), 1) + " BPM (host)", juce::dontSendNotification);
-    for (auto& r : rows)
-        r.handle->repaint();
+    for (int i = 0; i < CrateProcessor::numSlots; ++i)
+    {
+        refreshHint (i);
+        rows[(size_t) i].handle->repaint();
+    }
 }
 
 void CrateEditor::refresh()
@@ -228,6 +231,9 @@ void CrateEditor::refresh()
         heard.setText ("Not listened yet", juce::dontSendNotification);
 
     auto& lib = proc.getLibrary();
+    folderBtn.setColour (juce::TextButton::buttonColourId,
+                         lib.rootFolder() == juce::File() && ! lib.data().samples.empty() ? accent.darker (0.3f)
+                                                                                          : getLookAndFeel().findColour (juce::TextButton::buttonColourId));
     const int total = (int) lib.data().samples.size();
     library.setText (total == 0 ? juce::String ("No index file loaded")
                                 : juce::String (total) + " sounds" + (lib.rootFolder() == juce::File() ? juce::String (", pick your samples folder")
@@ -260,26 +266,57 @@ void CrateEditor::refreshRow (int i)
             selected = (int) k;
     }
     if (selected >= 0)
-    {
         r.picks.setSelectedItemIndex (selected, juce::dontSendNotification);
-        const auto& m = list[(size_t) selected];
-        juce::StringArray why;
-        for (const auto& w : m.why)
-            why.add (w);
-        if (! m.caution.empty())
-            why.add (m.caution);
-        r.why.setText (why.joinIntoString ("  ·  "), juce::dontSendNotification);
-    }
     else
-    {
         r.picks.setTextWhenNothingSelected (slot.enabled ? (list.empty() ? "No matches yet" : "Pick a sound") : "Off");
-        r.why.setText ({}, juce::dontSendNotification);
-    }
+    refreshHint (i);
     for (juce::Component* c : std::initializer_list<juce::Component*> { &r.picks, &r.on, &r.volume, &r.next, r.handle.get() })
         c->setEnabled (slot.enabled);
     r.on.setToggleState (proc.isPickOn (i), juce::dontSendNotification);
     r.volume.setValue (proc.getPickVolume (i), juce::dontSendNotification);
     r.handle->repaint();
+}
+
+// The line under a pick: why it was picked, or, when you can't hear it, why not.
+void CrateEditor::refreshHint (int i)
+{
+    auto& r = rows[(size_t) i];
+    const auto& slot = proc.getSlot (i);
+    const crate::Match* pick = nullptr;
+    for (const auto& m : proc.getRanked (i))
+        if (m.sample->relPath == slot.pickPath)
+            pick = &m;
+
+    juce::String problem;
+    if (slot.enabled && pick != nullptr)
+    {
+        switch (proc.getPickAudio (i))
+        {
+            case CrateProcessor::PickAudio::noFolder:   problem = "Silent: press Samples folder... and pick the folder that holds your packs"; break;
+            case CrateProcessor::PickAudio::notFound:   problem = proc.isScanning() ? "Looking for this file..." : "Silent: can't find this file in " + proc.getLibrary().rootFolder().getFileName(); break;
+            case CrateProcessor::PickAudio::unreadable: problem = "Silent: couldn't read this file"; break;
+            case CrateProcessor::PickAudio::loading:    problem = "Getting it ready..."; break;
+            case CrateProcessor::PickAudio::ready:
+                if (proc.isPickOn (i) && ! proc.isHostPlaying())
+                    problem = "Press play in your DAW to hear it";
+                break;
+            case CrateProcessor::PickAudio::none: break;
+        }
+    }
+
+    juce::String text = problem;
+    if (text.isEmpty() && pick != nullptr)
+    {
+        juce::StringArray why;
+        for (const auto& w : pick->why)
+            why.add (w);
+        if (! pick->caution.empty())
+            why.add (pick->caution);
+        text = why.joinIntoString ("  ·  ");
+    }
+    r.why.setColour (juce::Label::textColourId, problem.startsWith ("Silent") ? accent : dim);
+    if (r.why.getText() != text)
+        r.why.setText (text, juce::dontSendNotification);
 }
 
 void CrateEditor::chooseIndex()

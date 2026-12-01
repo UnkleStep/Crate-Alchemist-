@@ -6,6 +6,10 @@
 #include "crate/Matcher.h"
 #include "crate/Render.h"
 
+#include <memory>
+#include <unordered_map>
+#include <vector>
+
 class SampleLibrary
 {
 public:
@@ -14,7 +18,13 @@ public:
     // Reads crate-alchemist-index.json. Returns an empty string on success,
     // otherwise a short reason.
     juce::String loadIndex (const juce::File& jsonFile);
-    void setRoot (const juce::File& folder) { root = folder; }
+    void setRoot (const juce::File& folder) { root = folder; names.reset(); }
+
+    // Every audio file under a folder, by lower-case file name, so a pick can
+    // be found even when your folder layout differs from the web app's.
+    using NameIndex = std::unordered_map<std::string, std::vector<juce::File>>;
+    static std::shared_ptr<const NameIndex> scanNames (const juce::File& folder);
+    void setNameIndex (std::shared_ptr<const NameIndex> index) { names = std::move (index); }
 
     const crate::Library& data() const { return lib; }
     const juce::File& indexFile() const { return index; }
@@ -30,5 +40,6 @@ public:
 private:
     crate::Library lib;
     juce::File index, root;
+    std::shared_ptr<const NameIndex> names;
     juce::AudioFormatManager formats;
 };
