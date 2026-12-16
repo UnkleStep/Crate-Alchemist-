@@ -1,0 +1,3314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Crate Alchemist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14110d; --bg-elev:#1b1712; --surface:#221d16; --surface-hi:#2b251c;
+  --border:#3d3323; --border-soft:#2c2519;
+  --text:#f3ede1; --text-dim:#b5a98c; --text-faint:#7d7460;
+  --accent:#e8a33d; --accent-strong:#f5bf5c; --accent-ink:#1b1206;
+  --teal:#5fd4c0; --danger:#e0654f; --ok:#7cc47a;
+  --c-drums:#e8a33d; --c-bass:#5fd4c0; --c-keys:#ef8a72; --c-other:#b59cf0; --c-track:#7fb8ff;
+  --radius-sm:6px; --radius-md:10px; --radius-lg:16px;
+  --font-ui:'Sora', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-ui);-webkit-font-smoothing:antialiased;min-height:100vh;
+  background-image:radial-gradient(1200px 500px at 10% -10%, rgba(232,163,61,.07), transparent 60%),radial-gradient(900px 500px at 100% 0%, rgba(95,212,192,.05), transparent 60%);}
+::selection{background:var(--accent);color:var(--accent-ink);}
+::-webkit-scrollbar{width:10px;height:10px;} ::-webkit-scrollbar-track{background:var(--bg-elev);} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:8px;}
+.mono{font-family:var(--font-mono);}
+.app{max-width:1440px;margin:0 auto;padding:16px 20px 56px;}
+input[type="file"]{display:none;}
+.hint{font-size:12px;color:var(--text-faint);line-height:1.5;}
+
+/* buttons */
+.btn{font-family:var(--font-ui);font-weight:600;font-size:13px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text);
+  padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:border-color .15s,background .15s,transform .1s;white-space:nowrap;}
+.btn:hover{border-color:var(--accent);} .btn:active{transform:translateY(1px);}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);} .btn.primary:hover{background:var(--accent-strong);}
+.btn.ghost{background:transparent;} .btn.small{padding:6px 10px;font-size:12px;} .btn:disabled{opacity:.4;cursor:not-allowed;}
+.chip-btn{font-family:var(--font-mono);font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);border-radius:var(--radius-sm);padding:8px 12px;cursor:pointer;align-self:flex-end;}
+.chip-btn:hover{color:var(--text);border-color:var(--accent);} .chip-btn.hit{background:var(--accent);color:var(--accent-ink);}
+
+/* ===== top bar ===== */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(27,23,18,.94);backdrop-filter:blur(8px);
+  border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 14px;margin-bottom:12px;box-shadow:0 12px 30px -18px rgba(0,0,0,.8);}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:linear-gradient(155deg,var(--accent),#c97a1f);display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-mono);font-weight:600;font-size:16px;color:var(--accent-ink);box-shadow:0 6px 18px -6px rgba(232,163,61,.55);}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;} .brand-text b{font-size:15px;} .brand-text span{font-family:var(--font-mono);font-size:10.5px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.14em;}
+.tgroup{display:flex;align-items:flex-end;gap:10px;padding-left:14px;border-left:1px solid var(--border-soft);}
+.tgroup.right{margin-left:auto;align-items:center;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.flabel{font-family:var(--font-mono);font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--text-faint);}
+.flabel b{color:var(--accent-strong);font-weight:600;}
+.sel{background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:var(--radius-sm);padding:7px 8px;font-family:var(--font-ui);font-size:12.5px;}
+.play-btn{width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 4px rgba(232,163,61,.15);transition:transform .1s, box-shadow .2s;}
+.play-btn:hover{transform:scale(1.05);} .play-btn svg{width:20px;height:20px;fill:currentColor;} .play-btn .i-stop{display:none;}
+.play-btn.on{background:var(--teal);box-shadow:0 0 0 4px rgba(95,212,192,.18), 0 0 22px rgba(95,212,192,.35);} .play-btn.on .i-play{display:none;} .play-btn.on .i-stop{display:block;}
+.pos{display:flex;flex-direction:column;gap:5px;align-items:flex-start;min-width:64px;}
+.pos-num{font-family:var(--font-mono);font-size:20px;font-weight:600;color:var(--teal);line-height:1;}
+.leds{display:flex;gap:4px;} .leds i{width:10px;height:5px;border-radius:2px;background:var(--border);} .leds i.lit{background:var(--teal);box-shadow:0 0 6px var(--teal);} .leds i.lit.one{background:var(--accent);box-shadow:0 0 6px var(--accent);}
+.bpm-box{display:flex;align-items:center;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-elev);overflow:hidden;}
+.bpm-input{width:62px;background:transparent;border:none;color:var(--accent-strong);font-family:var(--font-mono);font-size:17px;font-weight:600;text-align:center;padding:5px 0;-moz-appearance:textfield;}
+.bpm-input::-webkit-outer-spin-button,.bpm-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.bpm-input:focus{outline:none;}
+.nudge{background:transparent;border:none;color:var(--text-dim);font-size:16px;width:26px;height:32px;cursor:pointer;} .nudge:hover{color:var(--text);background:var(--surface-hi);}
+.slider{width:120px;accent-color:var(--accent);}
+.seg{display:flex;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;}
+.seg button{background:var(--bg-elev);border:none;color:var(--text-dim);font-family:var(--font-mono);font-size:11.5px;padding:7px 10px;cursor:pointer;}
+.seg button+button{border-left:1px solid var(--border);} .seg button.on{background:var(--teal);color:#10221e;font-weight:600;}
+.menu-anchor{position:relative;}
+.menu{display:none;position:absolute;right:0;top:calc(100% + 6px);min-width:280px;max-height:360px;overflow:auto;background:var(--surface-hi);border:1px solid var(--border);border-radius:var(--radius-md);padding:6px;box-shadow:0 18px 40px -12px rgba(0,0,0,.7);z-index:40;}
+.menu.open{display:block;}
+.menu-item{display:flex;align-items:center;gap:8px;padding:8px 8px;border-radius:6px;font-size:12.5px;}
+.menu-item:hover{background:var(--surface);} .menu-item .mi-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;}
+.menu-item .mi-sub{font-family:var(--font-mono);font-size:10.5px;color:var(--text-faint);} .menu-empty{padding:10px;font-size:12px;color:var(--text-faint);}
+
+/* progress */
+.progress-bar{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid transparent;border-radius:var(--radius-md);font-family:var(--font-mono);font-size:12px;color:var(--text-dim);
+  opacity:0;max-height:0;margin-bottom:0;padding:0 14px;overflow:hidden;pointer-events:none;transition:opacity .25s,max-height .25s,margin-bottom .25s,padding .25s;}
+.progress-bar.active{opacity:1;max-height:60px;margin-bottom:12px;padding:9px 14px;border-color:var(--border);}
+.progress-track{flex:1;height:6px;border-radius:4px;background:var(--bg-elev);overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#3a8577,var(--teal));width:0%;transition:width .2s;}
+
+/* sources */
+.sources{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:14px;}
+@media (max-width:980px){.sources{grid-template-columns:1fr;}}
+.src-col{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:12px 14px;}
+.src-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;} .src-actions .hint{flex:1 1 220px;}
+.packs{margin-top:10px;font-size:12.3px;}
+.packs-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.packs-title{font-weight:700;font-size:12.5px;margin-right:auto;}
+.pack-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-top:1px solid var(--border-soft);}
+.pack-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pack-state{color:var(--text-faint);font-family:var(--font-mono);font-size:11px;} .pack-row.on .pack-state{color:var(--teal);}
+.listen-box{border-style:dashed;border-color:var(--border);transition:border-color .2s,background .2s;}
+.listen-box.drag{border-color:var(--c-track);background:var(--surface-hi);}
+.listen-head{display:flex;gap:12px;align-items:center;} .listen-head>div{flex:1;min-width:0;}
+.listen-title{font-weight:700;font-size:13px;margin-bottom:2px;}
+.ref-status{font-size:12px;color:var(--text-dim);margin-top:8px;} .ref-status.err{color:#ef8a72;}
+
+/* ===== rack ===== */
+.rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;}
+.card{--part:var(--c-other);position:relative;display:flex;flex-direction:column;gap:9px;background:linear-gradient(180deg, color-mix(in srgb, var(--part) 13%, var(--surface)) 0%, var(--surface) 46%);
+  border:1px solid color-mix(in srgb, var(--part) 30%, var(--border-soft));border-radius:var(--radius-lg);padding:11px 12px 12px;transition:opacity .2s, border-color .2s, box-shadow .2s;}
+.card.part-drums{--part:var(--c-drums);} .card.part-bass{--part:var(--c-bass);} .card.part-keys{--part:var(--c-keys);} .card.part-other{--part:var(--c-other);} .card.part-track{--part:var(--c-track);}
+.card::before{content:"";position:absolute;left:14px;right:14px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--part);opacity:.9;}
+.card.selected{box-shadow:0 0 0 2px var(--part), 0 14px 30px -18px var(--part);}
+.card.muted .wave, .card.muted .meta{opacity:.38;}
+.card.pending .on-btn{animation:blink .5s steps(2) infinite;}
+@keyframes blink{50%{opacity:.35;}}
+.card-top{display:flex;align-items:center;gap:6px;}
+.part-sel{background:transparent;border:none;color:var(--part);font-family:var(--font-mono);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;cursor:pointer;padding:2px 0;}
+.part-sel option{background:var(--surface-hi);color:var(--text);}
+.slot-num{font-family:var(--font-mono);font-size:10.5px;color:var(--text-faint);border:1px solid var(--border);border-radius:4px;padding:0 5px;}
+.spacer{flex:1;}
+.ic{width:28px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;font-size:13px;}
+.ic:hover{color:var(--text);border-color:var(--part);} .ic svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.ic.lock.on{background:var(--part);border-color:var(--part);color:var(--accent-ink);}
+.modes{display:flex;gap:6px;align-items:center;}
+.on-btn{min-width:52px;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-faint);font-family:var(--font-mono);font-size:11.5px;font-weight:700;cursor:pointer;letter-spacing:.06em;}
+.on-btn.on{background:var(--part);border-color:var(--part);color:#16120c;box-shadow:0 0 12px -2px var(--part);}
+.mode{height:28px;min-width:30px;border-radius:7px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);font-family:var(--font-mono);font-size:11px;font-weight:600;cursor:pointer;padding:0 7px;}
+.mode:hover{color:var(--text);} .mode.on{color:var(--part);border-color:var(--part);background:color-mix(in srgb, var(--part) 14%, var(--bg-elev));}
+.mode:disabled{opacity:.3;cursor:default;}
+.wave{position:relative;height:66px;border-radius:9px;background:rgba(0,0,0,.28);border:1px solid var(--border-soft);overflow:hidden;cursor:pointer;}
+.wave canvas{position:absolute;inset:0;width:100%;height:100%;}
+.wave .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--text);opacity:0;box-shadow:0 0 8px var(--part);pointer-events:none;}
+.wave .bars-tag{position:absolute;right:6px;bottom:4px;font-family:var(--font-mono);font-size:10px;color:var(--text-faint);}
+.wave .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:11.5px;color:var(--text-faint);}
+.meta{min-height:46px;}
+.s-name{font-size:12.8px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.s-sub{font-family:var(--font-mono);font-size:10.8px;color:var(--text-faint);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;}
+.s-why{font-size:11px;color:var(--text-dim);margin-top:3px;} .s-why .caution{color:var(--accent);}
+.shift-tag{font-family:var(--font-mono);font-size:10px;color:var(--part);border:1px solid color-mix(in srgb, var(--part) 45%, transparent);border-radius:4px;padding:0 4px;}
+.match-badge{display:inline-block;min-width:24px;text-align:center;font-family:var(--font-mono);font-size:10.5px;font-weight:600;color:#14110d;background:var(--part);border-radius:9px;padding:0 5px;margin-right:6px;}
+.pending-tag{font-family:var(--font-mono);font-size:10px;color:var(--accent-strong);}
+.ctrl-row{display:flex;align-items:center;gap:10px;}
+.folder-sel{flex:1;min-width:0;background:var(--bg-elev);border:1px solid var(--border);color:var(--text-dim);border-radius:var(--radius-sm);padding:6px 6px;font-size:11.5px;font-family:var(--font-ui);}
+.knob-wrap{display:flex;flex-direction:column;align-items:center;gap:1px;user-select:none;touch-action:none;}
+.knob{width:38px;height:38px;cursor:ns-resize;}
+.knob .track{fill:none;stroke:var(--border);stroke-width:4;stroke-linecap:round;}
+.knob .val{fill:none;stroke:var(--part, var(--accent));stroke-width:4;stroke-linecap:round;}
+.knob .cap{fill:var(--surface-hi);stroke:var(--border);stroke-width:1;}
+.knob .tick{stroke:var(--text);stroke-width:2;stroke-linecap:round;}
+.knob-label{font-family:var(--font-mono);font-size:9.5px;color:var(--text-faint);letter-spacing:.1em;text-transform:uppercase;}
+.knob-val{font-family:var(--font-mono);font-size:10px;color:var(--text-dim);}
+.master{--part:var(--accent);}
+.card-foot{display:flex;gap:6px;align-items:center;}
+.reroll{flex:1;height:32px;border-radius:8px;border:1px solid color-mix(in srgb, var(--part) 55%, var(--border));background:color-mix(in srgb, var(--part) 16%, var(--bg-elev));color:var(--text);
+  font-family:var(--font-ui);font-weight:600;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;}
+.reroll:hover{background:color-mix(in srgb, var(--part) 28%, var(--bg-elev));} .reroll:disabled{opacity:.35;cursor:not-allowed;}
+.reroll svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;}
+.pick-sel{width:28px;height:28px;opacity:0;position:absolute;inset:0;cursor:pointer;}
+.pick-wrap{position:relative;}
+.drag{cursor:grab;} .drag:active{cursor:grabbing;}
+.add-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:250px;border:1.5px dashed var(--border);border-radius:var(--radius-lg);background:transparent;color:var(--text-faint);}
+.add-card .add-types{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.add-card .add-types button{font-family:var(--font-mono);font-size:11px;padding:6px 9px;border-radius:6px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);cursor:pointer;}
+.add-card .add-types button:hover{color:var(--text);border-color:var(--accent);}
+.track-ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--text-dim);}
+.track-ctrls input[type=number]{width:52px;background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:3px 5px;font-family:var(--font-mono);font-size:11.5px;}
+.track-ctrls select{background:var(--bg-elev);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:3px 5px;font-size:11.5px;}
+.track-note{font-size:11px;color:var(--text-faint);} .track-note.warn{color:var(--accent);}
+.rack-foot{display:flex;align-items:center;gap:12px;margin:16px 0 18px;flex-wrap:wrap;}
+.reroll-all{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 26px;border-radius:24px;border:none;cursor:pointer;font-family:var(--font-ui);font-weight:800;font-size:15px;letter-spacing:.02em;
+  color:var(--accent-ink);background:linear-gradient(120deg,var(--accent) 0%, #f0c46e 45%, var(--teal) 130%);box-shadow:0 10px 26px -12px rgba(232,163,61,.8);transition:transform .1s, filter .2s;}
+.reroll-all:hover{filter:brightness(1.07);transform:translateY(-1px);} .reroll-all:active{transform:translateY(1px);}
+.reroll-all svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;} .reroll-all svg circle{fill:currentColor;stroke:none;}
+.keys-hint{margin-left:auto;font-family:var(--font-mono);font-size:11px;}
+
+/* ===== crates ===== */
+.crates{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius-lg);padding:12px 14px 14px;}
+.crates-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;} .crates-head .hint{flex:1;}
+.crates-title{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);font-weight:600;} .count{color:var(--text-faint);text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px;}
+.crates.closed .crates-body{display:none;}
+.crates-body{margin-top:12px;}
+.lib-controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.search-input{flex:1;min-width:160px;background:var(--bg-elev);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);font-family:var(--font-ui);font-size:13px;}
+.search-input:focus{outline:none;border-color:var(--accent);}
+.chip-row{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{font-family:var(--font-mono);font-size:11.5px;padding:6px 10px;border-radius:20px;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);cursor:pointer;user-select:none;}
+.chip.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+.search-read{font-size:11.8px;color:var(--teal);margin:-2px 0 8px;}
+.index-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:11.5px;color:var(--text-faint);margin:0 0 10px;} .index-row span{flex:1 1 220px;}
+.empty-state{text-align:center;padding:36px 20px;color:var(--text-faint);font-size:13px;line-height:1.6;}
+.lib-table-scroll{max-height:460px;overflow:auto;border-radius:var(--radius-md);border:1px solid var(--border-soft);}
+table.lib{width:100%;border-collapse:collapse;font-size:12.6px;min-width:640px;}
+table.lib thead th{position:sticky;top:0;background:var(--surface-hi);text-align:left;padding:8px 10px;font-weight:600;color:var(--text-dim);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--border);z-index:1;}
+table.lib thead th:hover{color:var(--accent);}
+table.lib tbody td{padding:7px 10px;border-bottom:1px solid var(--border-soft);vertical-align:middle;}
+table.lib tbody tr:hover{background:rgba(232,163,61,.06);}
+.row-btns{display:flex;gap:4px;}
+.preview-btn{width:26px;height:26px;border-radius:50%;border:1px solid var(--border);background:var(--bg-elev);color:var(--text-dim);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0;}
+.preview-btn:hover{border-color:var(--accent);color:var(--accent-strong);} .preview-btn.playing{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+.fname{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;}
+.fpath{display:block;font-size:10.5px;color:var(--text-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px;}
+.row-why{display:block;font-size:10.8px;color:var(--teal);margin-top:2px;}
+.type-badge{font-family:var(--font-mono);font-size:10.5px;padding:3px 8px;border-radius:5px;cursor:pointer;border:1px solid transparent;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;}
+.type-badge.drums{background:rgba(232,163,61,.16);color:var(--accent-strong);border-color:rgba(232,163,61,.35);}
+.type-badge.bass{background:rgba(95,212,192,.14);color:var(--teal);border-color:rgba(95,212,192,.32);}
+.type-badge.keys{background:rgba(224,101,79,.14);color:#ef8a72;border-color:rgba(224,101,79,.32);}
+.type-badge.other{background:rgba(181,156,240,.14);color:var(--c-other);border-color:rgba(181,156,240,.32);}
+.cell-num{font-family:var(--font-mono);white-space:nowrap;}
+.cell-editable{cursor:text;border-bottom:1px dashed transparent;} .cell-editable:hover{border-bottom-color:var(--text-faint);}
+.corrected-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--teal);margin-left:5px;vertical-align:middle;}
+.conf-low{opacity:.55;font-style:italic;}
+input.edit-input{font-family:var(--font-mono);font-size:12.5px;background:var(--bg-elev);border:1px solid var(--accent);border-radius:4px;color:var(--text);padding:2px 5px;width:72px;}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--surface-hi);border:1px solid var(--accent);color:var(--text);padding:10px 18px;border-radius:8px;font-size:13px;
+  box-shadow:0 10px 30px -8px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;z-index:60;max-width:90vw;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+.foot{margin-top:22px;text-align:center;color:var(--text-faint);font-size:11.5px;}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== transport bar ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">CA</div>
+      <div class="brand-text"><b>Crate Alchemist</b><span>rack</span></div>
+    </div>
+
+    <div class="tgroup">
+      <button class="play-btn" id="playBtn" title="Play / stop (Space)" aria-label="Play">
+        <svg viewBox="0 0 24 24" class="i-play"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg viewBox="0 0 24 24" class="i-stop"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+      </button>
+      <div class="pos" id="pos" title="Bar . beat">
+        <span class="pos-num" id="posNum">1.1</span>
+        <span class="leds" id="leds"><i></i><i></i><i></i><i></i></span>
+      </div>
+    </div>
+
+    <div class="tgroup">
+      <label class="field">
+        <span class="flabel">BPM</span>
+        <span class="bpm-box">
+          <button class="nudge" id="bpmDown" title="Slower">−</button>
+          <input id="bpmInput" class="bpm-input" type="number" min="50" max="200" step="0.1" value="120" />
+          <button class="nudge" id="bpmUp" title="Faster">+</button>
+        </span>
+      </label>
+      <button class="chip-btn" id="tapBtn" title="Tap along to set the tempo">Tap</button>
+      <label class="field">
+        <span class="flabel">Key</span>
+        <select id="keySelect" class="sel"><option value="auto">Auto (from Keys)</option></select>
+      </label>
+    </div>
+
+    <div class="tgroup">
+      <label class="field" title="Low: always the best match. High: wilder picks on every reroll.">
+        <span class="flabel">Variety <b id="varietyVal">35</b></span>
+        <input type="range" id="variety" min="0" max="100" value="35" class="slider" />
+      </label>
+      <div class="field" title="When an ON/OFF or solo change lands while it plays">
+        <span class="flabel">Switch on</span>
+        <div class="seg" id="quantSeg">
+          <button data-q="now">Now</button><button data-q="beat">Beat</button><button data-q="bar">Bar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tgroup right">
+      <div class="knob-wrap master" id="masterKnob"></div>
+      <button class="btn" id="saveSetBtn" title="Save this combo">Save set</button>
+      <div class="menu-anchor">
+        <button class="btn" id="setsBtn">Sets ▾</button>
+        <div class="menu" id="setsMenu"></div>
+      </div>
+      <button class="btn" id="exportMixBtn" title="Mix of what's playing, as a WAV">Export mix</button>
+      <button class="btn primary" id="stemsBtn" title="Every slot as a WAV, plus the mix, in one zip for Maschine">Stems .zip</button>
+    </div>
+  </header>
+
+  <div class="progress-bar" id="progressBar">
+    <span id="progressLabel">Reading…</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span id="progressCount" class="mono">0/0</span>
+  </div>
+
+  <!-- ===== sources: packs + your track ===== -->
+  <section class="sources">
+    <div class="src-col">
+      <div class="src-actions">
+        <button class="btn primary" id="pickFolderBtn">+ Add a folder</button>
+        <button class="btn ghost" id="pickFilesBtn">+ Add files</button>
+        <input type="file" id="folderInput" webkitdirectory directory multiple accept="audio/*" />
+        <input type="file" id="filesInput" multiple accept="audio/*,.wav,.mp3,.aif,.aiff,.flac,.m4a,.ogg" />
+        <span class="hint" id="topHint">Any folder on this computer works, including a synced Google Drive or Dropbox folder. Best in Chrome or Edge.</span>
+      </div>
+      <div id="packsHost"></div>
+    </div>
+    <div class="src-col listen-box" id="listenBox">
+      <div class="listen-head">
+        <div>
+          <div class="listen-title">Your track</div>
+          <div class="hint">Drop a bounce here. It reads tempo, key and feel, then ranks your crates against it and plays in sync with the rack.</div>
+        </div>
+        <button class="btn small" id="refPickBtn">Load a track</button>
+        <input type="file" id="refInput" accept="audio/*,.wav,.mp3,.aif,.aiff,.flac,.m4a,.ogg" />
+      </div>
+      <div id="refStatus"></div>
+    </div>
+  </section>
+
+  <!-- ===== the rack ===== -->
+  <section class="rack" id="rack"></section>
+
+  <div class="rack-foot">
+    <button class="reroll-all" id="rerollAllBtn" title="New picks for every unlocked slot (R)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="8" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/></svg>
+      Reroll all
+    </button>
+    <button class="btn ghost" id="undoBtn" title="Back to the picks before the last reroll (Z)">↶ Undo</button>
+    <span class="hint keys-hint">Space play/stop · 1–8 slot on/off · Shift+1–8 solo · R reroll all · Z undo</span>
+  </div>
+
+  <!-- ===== crates (library) ===== -->
+  <section class="crates" id="crates">
+    <div class="crates-head" id="cratesHead">
+      <span class="crates-title">Crates <span class="count mono" id="libCount">0 samples</span></span>
+      <span class="hint">Search, audition, fix a tempo or key, or press + to put a sound in the selected slot.</span>
+      <button class="btn small ghost" id="cratesToggle">Hide</button>
+    </div>
+    <div class="crates-body" id="cratesBody">
+      <div class="lib-controls">
+        <input class="search-input" id="searchInput" placeholder="Search, e.g. warm analog bassline, dark keys 90 bpm A minor…" />
+        <div class="chip-row" id="typeChips">
+          <span class="chip active" data-type="all">All</span>
+          <span class="chip" data-type="drums">Drums</span>
+          <span class="chip" data-type="bass">Bass</span>
+          <span class="chip" data-type="keys">Keys</span>
+          <span class="chip" data-type="other">Other</span>
+        </div>
+      </div>
+      <div class="search-read" id="searchRead"></div>
+      <div class="index-row" id="indexRow"></div>
+      <div id="libraryHost"></div>
+    </div>
+  </section>
+
+  <footer class="foot">Runs entirely in your browser. Nothing is uploaded. Sample analysis is saved in this browser so rescans are quick.</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* Crate Alchemist Track Reader: analysis core.
+   Pure JS, no dependencies. Reads a mono Float32Array and returns a
+   "reference profile": tempo, key and feel. Runs in the browser and in Node. */
+var TrackReaderCore = (function () {
+  'use strict';
+
+  var NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+  // Two well-known key profiles (Krumhansl-Kessler, Temperley). Averaging them is steadier than either alone.
+  var PROFILES = [
+    {
+      major: [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88],
+      minor: [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17]
+    },
+    {
+      major: [0.748, 0.060, 0.488, 0.082, 0.670, 0.460, 0.096, 0.715, 0.104, 0.366, 0.057, 0.400],
+      minor: [0.712, 0.084, 0.474, 0.618, 0.049, 0.460, 0.105, 0.747, 0.404, 0.067, 0.133, 0.330]
+    }
+  ];
+
+  // ---------- small helpers ----------
+  function pow2Near(x) { return Math.pow(2, Math.round(Math.log(x) / Math.LN2)); }
+
+  function hann(n) {
+    var w = new Float32Array(n);
+    for (var i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / n);
+    return w;
+  }
+
+  // In-place iterative radix-2 FFT.
+  function makeFFT(n) {
+    var levels = Math.round(Math.log(n) / Math.LN2);
+    var rev = new Uint32Array(n);
+    for (var i = 0; i < n; i++) {
+      var r = 0, x = i;
+      for (var b = 0; b < levels; b++) { r = (r << 1) | (x & 1); x >>= 1; }
+      rev[i] = r;
+    }
+    var cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+    for (var k = 0; k < n / 2; k++) { cos[k] = Math.cos((2 * Math.PI * k) / n); sin[k] = -Math.sin((2 * Math.PI * k) / n); }
+    return function (re, im) {
+      var i, j, t;
+      for (i = 0; i < n; i++) {
+        j = rev[i];
+        if (j > i) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+      }
+      for (var size = 2; size <= n; size <<= 1) {
+        var half = size >> 1, step = n / size;
+        for (i = 0; i < n; i += size) {
+          for (j = 0, k = 0; j < half; j++, k += step) {
+            var a = i + j, bb = a + half;
+            var tre = re[bb] * cos[k] - im[bb] * sin[k];
+            var tim = re[bb] * sin[k] + im[bb] * cos[k];
+            re[bb] = re[a] - tre; im[bb] = im[a] - tim;
+            re[a] += tre; im[a] += tim;
+          }
+        }
+      }
+    };
+  }
+
+  // Calls onFrame(mag, frameIndex, frameRms) for each STFT frame.
+  function stft(x, n, hop, onFrame) {
+    var fft = makeFFT(n), win = hann(n);
+    var re = new Float64Array(n), im = new Float64Array(n), mag = new Float32Array(n / 2 + 1);
+    var frames = Math.max(1, Math.floor((x.length - n) / hop) + 1);
+    for (var f = 0; f < frames; f++) {
+      var off = f * hop, sum = 0;
+      for (var i = 0; i < n; i++) {
+        var v = off + i < x.length ? x[off + i] : 0;
+        sum += v * v;
+        re[i] = v * win[i]; im[i] = 0;
+      }
+      fft(re, im);
+      for (var k = 0; k <= n / 2; k++) mag[k] = Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+      onFrame(mag, f, Math.sqrt(sum / n));
+    }
+    return frames;
+  }
+
+  function median(arr) {
+    var a = Array.prototype.slice.call(arr).sort(function (p, q) { return p - q; });
+    if (!a.length) return 0;
+    var m = a.length >> 1;
+    return a.length % 2 ? a[m] : 0.5 * (a[m - 1] + a[m]);
+  }
+
+  function pearson(a, b) {
+    var n = a.length, ma = 0, mb = 0, i;
+    for (i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+    ma /= n; mb /= n;
+    var num = 0, da = 0, db = 0;
+    for (i = 0; i < n; i++) { var x = a[i] - ma, y = b[i] - mb; num += x * y; da += x * x; db += y * y; }
+    return da && db ? num / Math.sqrt(da * db) : 0;
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  // ---------- naming ----------
+  function keyName(pc, mode) { return NOTE_NAMES[pc] + ' ' + mode; }
+
+  function camelot(pc, mode) {
+    var majorPc = mode === 'minor' ? (pc + 3) % 12 : pc;
+    var num = (((majorPc * 7) % 12) + 7) % 12 + 1;
+    return num + (mode === 'minor' ? 'A' : 'B');
+  }
+
+  function allKeys() {
+    var out = [];
+    for (var pc = 0; pc < 12; pc++) {
+      out.push({ tonic: NOTE_NAMES[pc], pc: pc, mode: 'major', name: keyName(pc, 'major'), camelot: camelot(pc, 'major') });
+      out.push({ tonic: NOTE_NAMES[pc], pc: pc, mode: 'minor', name: keyName(pc, 'minor'), camelot: camelot(pc, 'minor') });
+    }
+    return out;
+  }
+
+  // ---------- tempo ----------
+  function onsetEnvelope(x, sr) {
+    var n = pow2Near(sr * 0.046), hop = n / 4;
+    var fps = sr / hop;
+    var prev = null, env = [];
+    var kMax = Math.min(n / 2, Math.floor((8000 / sr) * n));
+    stft(x, n, hop, function (mag) {
+      var cur = new Float32Array(kMax);
+      for (var k = 1; k < kMax; k++) cur[k] = Math.log(1 + 100 * mag[k]);
+      var flux = 0;
+      if (prev) for (k = 1; k < kMax; k++) { var d = cur[k] - prev[k]; if (d > 0) flux += d; }
+      env.push(flux);
+      prev = cur;
+    });
+    // subtract a local mean (about 0.4 s) and keep the positive part
+    var w = Math.max(1, Math.round(fps * 0.2)), out = new Float32Array(env.length), csum = new Float64Array(env.length + 1);
+    for (var i = 0; i < env.length; i++) csum[i + 1] = csum[i] + env[i];
+    var peak = 0;
+    for (i = 0; i < env.length; i++) {
+      var lo = Math.max(0, i - w), hi = Math.min(env.length, i + w + 1);
+      var v = env[i] - (csum[hi] - csum[lo]) / (hi - lo);
+      out[i] = v > 0 ? v : 0;
+      if (out[i] > peak) peak = out[i];
+    }
+    if (peak > 0) for (i = 0; i < out.length; i++) out[i] /= peak;
+    return { env: out, fps: fps, rawPeak: peak };
+  }
+
+  function sampleAt(env, t) {
+    var i = Math.floor(t);
+    if (i < 0 || i + 1 >= env.length) return 0;
+    var f = t - i;
+    return env[i] * (1 - f) + env[i + 1] * f;
+  }
+
+  // Score how well a beat grid at this BPM lines up with the onsets (best phase wins).
+  function combScore(env, fps, bpm, wantPhase) {
+    var period = (60 * fps) / bpm, best = -1, bestPhase = 0;
+    var phases = Math.max(8, Math.round(period));
+    for (var p = 0; p < phases; p++) {
+      var phase = (p / phases) * period, s = 0, c = 0;
+      for (var t = phase; t < env.length - 1; t += period) {
+        s += sampleAt(env, t);
+        c++;
+      }
+      s = c ? s / c : 0;
+      if (s > best) { best = s; bestPhase = phase; }
+    }
+    return wantPhase ? { score: best, phase: bestPhase } : best;
+  }
+
+  function autocorr(env, lag) {
+    var i0 = Math.floor(lag), f = lag - i0, s = 0, n = env.length;
+    for (var i = 0; i + i0 + 1 < n; i++) s += env[i] * (env[i + i0] * (1 - f) + env[i + i0 + 1] * f);
+    return s / n;
+  }
+
+  function estimateTempo(x, sr, opts) {
+    var o = onsetEnvelope(x, sr), env = o.env, fps = o.fps;
+    var minBpm = opts.minBpm || 60, maxBpm = opts.maxBpm || 180, center = opts.centerBpm || 105;
+    var zero = autocorr(env, 0) || 1;
+    var cands = [], bpm;
+    for (bpm = minBpm; bpm <= maxBpm + 1e-9; bpm += 0.5) {
+      var lag = (60 * fps) / bpm;
+      // reward lags whose double and half also line up (a real beat has both)
+      var s = autocorr(env, lag) + 0.5 * autocorr(env, 2 * lag) + 0.25 * autocorr(env, lag / 2);
+      var prior = Math.exp(-0.5 * Math.pow(Math.log(bpm / center) / Math.LN2 / 1.0, 2));
+      cands.push({ bpm: bpm, raw: s / zero, score: (s / zero) * (0.6 + 0.4 * prior) });
+    }
+    var coarse = cands.slice().sort(function (a, b) { return b.score - a.score; });
+    // refine the top few with the beat-grid comb, which is far more precise than one lag
+    var refined = [];
+    var seen = [];
+    for (var ci = 0; ci < coarse.length && refined.length < 4; ci++) {
+      var c0 = coarse[ci].bpm;
+      if (seen.some(function (b) { return Math.abs(b - c0) < 3; })) continue;
+      seen.push(c0);
+      var bestB = c0, bestS = -1;
+      for (bpm = c0 - 1.5; bpm <= c0 + 1.5; bpm += 0.05) {
+        var cs = combScore(env, fps, bpm, false);
+        if (cs > bestS) { bestS = cs; bestB = bpm; }
+      }
+      var prior2 = Math.exp(-0.5 * Math.pow(Math.log(bestB / center) / Math.LN2 / 1.0, 2));
+      refined.push({ bpm: bestB, comb: bestS, score: bestS * (0.6 + 0.4 * prior2) * (0.5 + coarse[ci].raw) });
+    }
+    refined.sort(function (a, b) { return b.score - a.score; });
+    var best = refined[0];
+    var rawBpm = best.bpm;
+    // most beats are whole numbers; snap when we're close
+    var rounded = Math.round(rawBpm);
+    var bpmOut = Math.abs(rawBpm - rounded) <= 0.3 ? rounded : Math.round(rawBpm * 10) / 10;
+    var grid = combScore(env, fps, bpmOut, true);
+
+    // confidence: how far the grid score stands above a typical (wrong) tempo
+    var sample = [];
+    for (bpm = minBpm; bpm <= maxBpm; bpm += 3.7) sample.push(combScore(env, fps, bpm, false));
+    var med = median(sample) || 1e-9;
+    var ratio = grid.score / med;
+    var conf = clamp((ratio - 1.15) / 1.0, 0, 1);
+    var second = refined[1];
+    if (second && second.score > 0.92 * best.score && !isMultiple(second.bpm, best.bpm)) conf *= 0.7;
+
+    var alts = [];
+    if (bpmOut / 2 >= 50) alts.push(round1(bpmOut / 2));
+    if (bpmOut * 2 <= 220) alts.push(round1(bpmOut * 2));
+    return {
+      bpm: bpmOut,
+      raw: round2(rawBpm),
+      confidence: round2(conf),
+      confidenceLabel: label3(conf),
+      alternatives: alts,
+      beatOffsetSec: round3(grid.phase / fps),
+      onsetEnv: env,
+      fps: fps
+    };
+  }
+
+  function isMultiple(a, b) {
+    var r = a > b ? a / b : b / a;
+    return Math.abs(r - Math.round(r)) < 0.04 || Math.abs(r - 1.5) < 0.04;
+  }
+
+  // ---------- key, tuning and spectrum (one long-window pass) ----------
+  function spectralPass(x, sr) {
+    var n = pow2Near(sr * 0.186), hop = n / 2;
+    var binHz = sr / n;
+    var kLo = Math.max(2, Math.floor(60 / binHz)), kHi = Math.min(n / 2 - 1, Math.ceil(2200 / binHz));
+    var peaks = []; // per frame: [{p (fractional midi), m}]
+    var frameRms = [];
+    var avgPow = new Float64Array(n / 2 + 1);
+    var centroidNum = 0, centroidDen = 0;
+    var logMag = new Float32Array(n / 2 + 1);
+    stft(x, n, hop, function (mag, f, rms) {
+      frameRms.push(rms);
+      var frameMax = 0, k;
+      for (k = 1; k <= n / 2; k++) {
+        avgPow[k] += mag[k] * mag[k];
+        if (mag[k] > frameMax) frameMax = mag[k];
+        logMag[k] = Math.log(mag[k] + 1e-12);
+      }
+      // brightness: magnitude-weighted spectral centroid, weighted by frame loudness
+      var num = 0, den = 0;
+      for (k = 1; k <= n / 2; k++) { num += k * binHz * mag[k]; den += mag[k]; }
+      if (den > 0) { centroidNum += (num / den) * rms; centroidDen += rms; }
+      // tonal peaks for key
+      var list = [];
+      var floor = frameMax * 0.01;
+      for (k = kLo; k <= kHi; k++) {
+        var m = mag[k];
+        if (m > floor && m > mag[k - 1] && m >= mag[k + 1]) {
+          var a = logMag[k - 1], b = logMag[k], c = logMag[k + 1];
+          var denom = a - 2 * b + c, d = denom ? (0.5 * (a - c)) / denom : 0;
+          if (d > 0.5 || d < -0.5) d = 0;
+          var freq = (k + d) * binHz;
+          list.push({ p: 69 + 12 * Math.log(freq / 440) / Math.LN2, m: m });
+        }
+      }
+      // a 3rd or 5th harmonic lands on a different note name (the fifth, the major third),
+      // so turn down peaks that are just overtones of a lower, louder peak
+      for (var a1 = 0; a1 < list.length; a1++) {
+        for (var b1 = 0; b1 < a1; b1++) {
+          var diff = list[a1].p - list[b1].p;
+          if ((Math.abs(diff - 19.02) < 0.3 || Math.abs(diff - 27.86) < 0.3 || Math.abs(diff - 31.02) < 0.3) && list[b1].m >= list[a1].m * 0.7) {
+            list[a1].m *= 0.25;
+            break;
+          }
+        }
+      }
+      peaks.push(list);
+    });
+
+    // tuning offset: circular mean of how far peaks sit from equal-tempered notes
+    var sx = 0, sy = 0;
+    peaks.forEach(function (list) {
+      list.forEach(function (pk) {
+        var ang = 2 * Math.PI * (pk.p - Math.round(pk.p));
+        sx += pk.m * Math.cos(ang); sy += pk.m * Math.sin(ang);
+      });
+    });
+    var tuning = sx || sy ? Math.atan2(sy, sx) / (2 * Math.PI) : 0; // in semitones, -0.5..0.5
+
+    // chroma: sum peak energy per pitch class, normalizing each frame so drum hits can't dominate
+    var chroma = new Float64Array(12), bassChroma = new Float64Array(12), startChroma = new Float64Array(12);
+    var rmsMed = median(frameRms) || 0;
+    // the opening couple of seconds of a bounce usually sits on the home chord
+    var firstLoud = 0;
+    while (firstLoud < frameRms.length && frameRms[firstLoud] < rmsMed * 0.3) firstLoud++;
+    var startEnd = firstLoud + Math.round((2.5 * sr) / hop);
+    peaks.forEach(function (list, f) {
+      if (frameRms[f] < rmsMed * 0.1) return; // skip near-silence
+      var atStart = f >= firstLoud && f < startEnd;
+      var fr = new Float64Array(12), total = 0;
+      list.forEach(function (pk) {
+        var q = pk.p - tuning, nearest = Math.round(q), dev = Math.abs(q - nearest);
+        if (dev > 0.35) return;
+        var w = Math.sqrt(pk.m) * (1 - dev / 0.35);
+        var pc = ((nearest % 12) + 12) % 12;
+        fr[pc] += w; total += w;
+        if (nearest < 55) { bassChroma[pc] += w; if (atStart) startChroma[pc] += w; } // below about G3
+      });
+      if (total > 0) for (var i = 0; i < 12; i++) chroma[i] += fr[i] / total;
+    });
+
+    return {
+      chroma: chroma,
+      bassChroma: bassChroma,
+      startChroma: startChroma,
+      tuningCents: Math.round(tuning * 100),
+      avgPow: avgPow,
+      binHz: binHz,
+      centroidHz: centroidDen ? centroidNum / centroidDen : 0
+    };
+  }
+
+  function estimateKey(sp) {
+    var chroma = Array.prototype.slice.call(sp.chroma);
+    var total = chroma.reduce(function (a, b) { return a + b; }, 0);
+    var results = [];
+    for (var pc = 0; pc < 12; pc++) {
+      ['major', 'minor'].forEach(function (mode) {
+        var r = 0;
+        PROFILES.forEach(function (prof) {
+          var rot = [];
+          for (var i = 0; i < 12; i++) rot.push(prof[mode][(i - pc + 12) % 12]);
+          r += pearson(chroma, rot);
+        });
+        results.push({ pc: pc, mode: mode, r: r / PROFILES.length });
+      });
+    }
+    // bass hint: a strong root in the low end nudges the tonic (helps major vs. relative minor)
+    var bt = 0, i;
+    for (i = 0; i < 12; i++) bt += sp.bassChroma[i];
+    if (bt > 0) results.forEach(function (k) { k.r += 0.12 * (sp.bassChroma[k.pc] / bt); });
+    var st = 0;
+    for (i = 0; i < 12; i++) st += sp.startChroma[i];
+    if (st > 0) results.forEach(function (k) { k.r += 0.1 * (sp.startChroma[k.pc] / st); });
+    results.sort(function (a, b) { return b.r - a.r; });
+    var best = results[0], next = results[1];
+    // relative major/minor share every note; flag when the call between them is close
+    var relPc = best.mode === 'minor' ? (best.pc + 3) % 12 : (best.pc + 9) % 12;
+    var relMode = best.mode === 'minor' ? 'major' : 'minor';
+    var rel = results.filter(function (k) { return k.pc === relPc && k.mode === relMode; })[0];
+    var relativeClose = !!rel && results[1] === rel && best.r - rel.r < 0.3;
+    var margin = best.r - next.r;
+    // confidence blends how clear the winner is with how tonal the track is at all
+    var tonal = clamp((best.r - 0.45) / 0.4, 0, 1);
+    var conf = clamp(0.55 * tonal + 0.45 * clamp(margin / 0.12, 0, 1), 0, 1);
+    if (total === 0) conf = 0;
+    var cands = results.slice(0, 3).map(function (k) {
+      return { name: keyName(k.pc, k.mode), tonic: NOTE_NAMES[k.pc], pc: k.pc, mode: k.mode, camelot: camelot(k.pc, k.mode), fit: round2(k.r) };
+    });
+    var maxC = Math.max.apply(null, chroma) || 1;
+    return {
+      tonic: NOTE_NAMES[best.pc],
+      pc: best.pc,
+      mode: best.mode,
+      name: keyName(best.pc, best.mode),
+      camelot: camelot(best.pc, best.mode),
+      confidence: round2(conf),
+      confidenceLabel: label3(conf),
+      candidates: cands,
+      relative: rel ? { name: keyName(rel.pc, rel.mode), camelot: camelot(rel.pc, rel.mode), close: relativeClose } : null,
+      tuningCents: sp.tuningCents,
+      chroma: chroma.map(function (v) { return round2(v / maxC); })
+    };
+  }
+
+  // ---------- feel ----------
+  function bandLevels(sp) {
+    var bands = { low: [20, 250], mid: [250, 4000], high: [4000, 11000] };
+    var out = {}, best = -Infinity, name;
+    for (name in bands) {
+      var lo = bands[name][0], hi = Math.min(bands[name][1], sp.binHz * (sp.avgPow.length - 1));
+      var e = 0;
+      for (var k = 1; k < sp.avgPow.length; k++) {
+        var f = k * sp.binHz;
+        if (f >= lo && f < hi) e += sp.avgPow[k];
+      }
+      var octaves = Math.log(hi / lo) / Math.LN2;
+      var lvl = 10 * Math.log(e / octaves + 1e-20) / Math.LN10; // energy per octave, dB
+      out[name] = { rangeHz: [lo, Math.round(hi)], perOctaveDb: lvl };
+      if (lvl > best) best = lvl;
+    }
+    for (name in out) {
+      var rel = out[name].perOctaveDb - best;
+      out[name].relativeDb = round1(rel);
+      out[name].fill = round2(clamp(1 + rel / 30, 0, 1));
+      out[name].label = rel > -8 ? 'full' : rel > -20 ? 'some' : 'light';
+      delete out[name].perOctaveDb;
+    }
+    var open = Object.keys(out).sort(function (a, b) { return out[a].relativeDb - out[b].relativeDb; })[0];
+    return { bands: out, mostRoom: out[open].label === 'full' ? null : open };
+  }
+
+  function countOnsets(env, fps) {
+    // adaptive peak picking: a peak above the local mean plus a margin, at most one per 50 ms
+    var w = Math.round(fps * 0.15), gap = Math.round(fps * 0.05), count = 0, last = -1e9;
+    for (var i = 1; i < env.length - 1; i++) {
+      if (env[i] <= env[i - 1] || env[i] < env[i + 1]) continue;
+      var s = 0, c = 0;
+      for (var j = Math.max(0, i - w); j < Math.min(env.length, i + w + 1); j++) { s += env[j]; c++; }
+      if (env[i] > s / c + 0.06 && env[i] > 0.08 && i - last >= gap) { count++; last = i; }
+    }
+    return count;
+  }
+
+  function estimateFeel(x, sr, tempo, sp) {
+    var dur = x.length / sr;
+    var onsets = countOnsets(tempo.onsetEnv, tempo.fps);
+    var beats = (dur * tempo.bpm) / 60;
+    var perBeat = beats > 0 ? onsets / beats : 0;
+    var busyLabel = perBeat < 1 ? 'sparse' : perBeat < 2 ? 'steady' : perBeat < 3 ? 'busy' : 'dense';
+    var c = sp.centroidHz;
+    var bright = clamp(Math.log(c / 500) / Math.log(5000 / 500), 0, 1);
+    var brightLabel = bright < 0.2 ? 'dark' : bright < 0.4 ? 'warm' : bright < 0.6 ? 'balanced' : bright < 0.8 ? 'bright' : 'crisp';
+    var peak = 0, sum = 0;
+    for (var i = 0; i < x.length; i++) { var a = Math.abs(x[i]); if (a > peak) peak = a; sum += x[i] * x[i]; }
+    var rms = Math.sqrt(sum / Math.max(1, x.length));
+    var bl = bandLevels(sp);
+    return {
+      brightness: { score: round2(bright), centroidHz: Math.round(c), label: brightLabel },
+      busyness: { onsetsPerBeat: round2(perBeat), score: round2(clamp(perBeat / 4, 0, 1)), label: busyLabel },
+      bands: bl.bands,
+      mostRoom: bl.mostRoom,
+      rmsDb: round1(20 * Math.log(rms + 1e-12) / Math.LN10),
+      peakDb: round1(20 * Math.log(peak + 1e-12) / Math.LN10)
+    };
+  }
+
+  // ---------- public ----------
+  function analyze(mono, sr, opts) {
+    opts = opts || {};
+    var maxSec = opts.maxSeconds || 480;
+    var x = mono.length > maxSec * sr ? mono.subarray(0, maxSec * sr) : mono;
+    var tempo = estimateTempo(x, sr, opts);
+    var sp = spectralPass(x, sr);
+    var key = estimateKey(sp);
+    var feel = estimateFeel(x, sr, tempo, sp);
+    delete tempo.onsetEnv; delete tempo.fps;
+    return {
+      kind: 'crate-alchemist-reference',
+      version: 1,
+      durationSec: round2(mono.length / sr),
+      analyzedSec: round2(x.length / sr),
+      tempo: tempo,
+      key: key,
+      feel: feel
+    };
+  }
+
+  // feel only, for short sample loops in a crate: brightness, busyness, bands
+  function feelOnly(mono, sr, bpm) {
+    var o = onsetEnvelope(mono, sr);
+    var sp = spectralPass(mono, sr);
+    var f = estimateFeel(mono, sr, { onsetEnv: o.env, fps: o.fps, bpm: bpm || 120 }, sp);
+    // a held note or pad has almost no attacks; don't let rescaled noise read as busy
+    if (o.rawPeak < 2) f.busyness = { onsetsPerBeat: 0, score: 0, label: 'sparse' };
+    return f;
+  }
+
+  function round1(v) { return Math.round(v * 10) / 10; }
+  function round2(v) { return Math.round(v * 100) / 100; }
+  function round3(v) { return Math.round(v * 1000) / 1000; }
+  function label3(c) { return c >= 0.66 ? 'high' : c >= 0.33 ? 'medium' : 'low'; }
+
+  return { analyze: analyze, feelOnly: feelOnly, allKeys: allKeys, camelot: camelot, keyName: keyName, NOTE_NAMES: NOTE_NAMES };
+})();
+if (typeof module !== 'undefined') module.exports = TrackReaderCore;
+
+/* =========================================================================
+   SampleAnalysis: tempo, key, and type-classification engine.
+   Verified against synthetic click-tracks (60-190bpm) and known chords
+   before shipping - see the accompanying test notes.
+   ========================================================================= */
+const SampleAnalysis = (() => {
+
+  function toMono(channelData) {
+    if (channelData.length === 1) return channelData[0];
+    const len = channelData[0].length;
+    const out = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      let sum = 0;
+      for (let c = 0; c < channelData.length; c++) sum += channelData[c][i];
+      out[i] = sum / channelData.length;
+    }
+    return out;
+  }
+
+  function hann(N) {
+    const w = new Float32Array(N);
+    for (let i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1));
+    return w;
+  }
+
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        [re[i], re[j]] = [re[j], re[i]];
+        [im[i], im[j]] = [im[j], im[i]];
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (-2 * Math.PI) / len;
+      const wr = Math.cos(ang), wi = Math.sin(ang);
+      for (let i = 0; i < n; i += len) {
+        let curWr = 1, curWi = 0;
+        for (let j = 0; j < len / 2; j++) {
+          const ur = re[i + j], ui = im[i + j];
+          const vr = re[i + j + len / 2] * curWr - im[i + j + len / 2] * curWi;
+          const vi = re[i + j + len / 2] * curWi + im[i + j + len / 2] * curWr;
+          re[i + j] = ur + vr; im[i + j] = ui + vi;
+          re[i + j + len / 2] = ur - vr; im[i + j + len / 2] = ui - vi;
+          const nWr = curWr * wr - curWi * wi;
+          const nWi = curWr * wi + curWi * wr;
+          curWr = nWr; curWi = nWi;
+        }
+      }
+    }
+  }
+
+  function nextPow2(n) { let p = 1; while (p < n) p <<= 1; return p; }
+
+  function onsetEnvelope(samples, sampleRate, hopSize = 512, frameSize = 2048) {
+    const win = hann(frameSize);
+    const nFrames = Math.max(1, Math.floor((samples.length - frameSize) / hopSize));
+    const env = new Float32Array(nFrames);
+    let prevMag = new Float32Array(frameSize / 2);
+    for (let f = 0; f < nFrames; f++) {
+      const start = f * hopSize;
+      const re = new Float32Array(frameSize);
+      const im = new Float32Array(frameSize);
+      for (let i = 0; i < frameSize; i++) re[i] = (samples[start + i] || 0) * win[i];
+      fft(re, im);
+      let flux = 0;
+      const mag = new Float32Array(frameSize / 2);
+      for (let k = 0; k < frameSize / 2; k++) {
+        mag[k] = Math.hypot(re[k], im[k]);
+        const diff = mag[k] - prevMag[k];
+        if (diff > 0) flux += diff;
+      }
+      env[f] = flux;
+      prevMag = mag;
+    }
+    return { env, frameRate: sampleRate / hopSize };
+  }
+
+  function autocorrAt(centered, lag) {
+    let sum = 0, count = 0;
+    for (let i = 0; i + lag < centered.length; i++) { sum += centered[i] * centered[i + lag]; count++; }
+    return count > 0 ? sum / count : -Infinity;
+  }
+
+  function estimateTempo(samples, sampleRate) {
+    const hopSize = 256;
+    const { env, frameRate } = onsetEnvelope(samples, sampleRate, hopSize);
+    const mean = env.reduce((a, b) => a + b, 0) / env.length;
+    const centered = env.map((v) => v - mean);
+    const minBpm = 60, maxBpm = 190;
+    const minLag = Math.floor((60 / maxBpm) * frameRate);
+    const maxLag = Math.ceil((60 / minBpm) * frameRate);
+    let bestLag = minLag, bestScore = -Infinity;
+    for (let lag = minLag; lag <= maxLag && lag < centered.length; lag++) {
+      const score = autocorrAt(centered, lag);
+      if (score > bestScore) { bestScore = score; bestLag = lag; }
+    }
+    const sPrev = autocorrAt(centered, Math.max(minLag, bestLag - 1));
+    const sCur = bestScore;
+    const sNext = autocorrAt(centered, Math.min(maxLag, bestLag + 1));
+    const denom = sPrev - 2 * sCur + sNext;
+    const delta = denom !== 0 ? (0.5 * (sPrev - sNext)) / denom : 0;
+    const refinedLag = bestLag + Math.max(-1, Math.min(1, delta));
+    const rawBpm = (60 * frameRate) / refinedLag;
+    const candidates = [rawBpm, rawBpm * 2, rawBpm / 2].filter((b) => b >= minBpm && b <= maxBpm);
+    const inRange = candidates.filter((b) => b >= 85 && b <= 175);
+    const chosen = inRange.length ? inRange[0] : rawBpm;
+    return { bpm: Math.round(chosen * 10) / 10, confidence: bestScore };
+  }
+
+  const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const MAJOR_PROFILE = [6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88];
+  const MINOR_PROFILE = [6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
+
+  // 16384-point frames give ~2.7 Hz bins, fine enough that a low note's
+  // spectral leakage stays inside its own semitone. Power (not magnitude)
+  // keeps peaks dominant over sidelobes.
+  function computeChroma(samples, sampleRate, frameSize = 16384) {
+    if (samples.length < frameSize) frameSize = Math.max(2048, 1 << Math.floor(Math.log2(Math.max(samples.length, 2048))));
+    const win = hann(frameSize);
+    const hopSize = frameSize;
+    const nFrames = Math.max(1, Math.floor((samples.length - frameSize) / hopSize) + 1);
+    const chroma = new Float32Array(12);
+    const noteEnergy = new Float32Array(128);
+    const minFreq = 55, maxFreq = 4000, bassMaxFreq = 500;
+    for (let f = 0; f < nFrames; f++) {
+      const start = f * hopSize;
+      const re = new Float32Array(frameSize);
+      const im = new Float32Array(frameSize);
+      for (let i = 0; i < frameSize; i++) re[i] = (samples[start + i] || 0) * win[i];
+      fft(re, im);
+      for (let k = 1; k < frameSize / 2; k++) {
+        const freq = (k * sampleRate) / frameSize;
+        if (freq < minFreq || freq > maxFreq) continue;
+        const power = re[k] * re[k] + im[k] * im[k];
+        const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+        const pc = ((midi % 12) + 12) % 12;
+        chroma[pc] += power;
+        if (freq <= bassMaxFreq && midi >= 0 && midi < 128) noteEnergy[midi] += power;
+      }
+    }
+    // Root weighting: the LOWEST prominent note is very likely the chord
+    // root / tonal center, so nudge its pitch class before profile matching.
+    let maxNote = 0;
+    for (let m = 0; m < 128; m++) if (noteEnergy[m] > maxNote) maxNote = noteEnergy[m];
+    if (maxNote > 0) {
+      for (let m = 0; m < 128; m++) {
+        if (noteEnergy[m] >= 0.3 * maxNote) { chroma[m % 12] *= 1.5; break; }
+      }
+    }
+    return chroma;
+  }
+
+  function correlate(a, b) {
+    const meanA = a.reduce((x, y) => x + y, 0) / a.length;
+    const meanB = b.reduce((x, y) => x + y, 0) / b.length;
+    let num = 0, denA = 0, denB = 0;
+    for (let i = 0; i < a.length; i++) {
+      const da = a[i] - meanA, db = b[i] - meanB;
+      num += da * db; denA += da * da; denB += db * db;
+    }
+    const den = Math.sqrt(denA * denB);
+    return den === 0 ? 0 : num / den;
+  }
+
+  function estimateKey(samples, sampleRate) {
+    const chroma = computeChroma(samples, sampleRate);
+    let best = { key: "C", mode: "major", score: -Infinity };
+    for (let root = 0; root < 12; root++) {
+      const rotatedMajor = [], rotatedMinor = [];
+      for (let i = 0; i < 12; i++) {
+        rotatedMajor.push(MAJOR_PROFILE[(i - root + 12) % 12]);
+        rotatedMinor.push(MINOR_PROFILE[(i - root + 12) % 12]);
+      }
+      const majorScore = correlate(Array.from(chroma), rotatedMajor);
+      const minorScore = correlate(Array.from(chroma), rotatedMinor);
+      if (majorScore > best.score) best = { key: NOTE_NAMES[root], mode: "major", score: majorScore };
+      if (minorScore > best.score) best = { key: NOTE_NAMES[root], mode: "minor", score: minorScore };
+    }
+    return { key: `${best.key} ${best.mode}`, confidence: best.score };
+  }
+
+  function classify(samples, sampleRate, filename = "") {
+    const { env } = onsetEnvelope(samples, sampleRate);
+    const mean = env.reduce((a, b) => a + b, 0) / (env.length || 1);
+    const variance = env.reduce((a, b) => a + (b - mean) ** 2, 0) / (env.length || 1);
+    const spikiness = mean > 0 ? Math.sqrt(variance) / mean : 0;
+
+    const frameSize = nextPow2(Math.min(samples.length, 65536));
+    const win = hann(frameSize);
+    const re = new Float32Array(frameSize);
+    const im = new Float32Array(frameSize);
+    for (let i = 0; i < frameSize; i++) re[i] = (samples[i] || 0) * win[i];
+    fft(re, im);
+    let totalMag = 0, weighted = 0, lowMag = 0;
+    for (let k = 1; k < frameSize / 2; k++) {
+      const freq = (k * sampleRate) / frameSize;
+      const mag = Math.hypot(re[k], im[k]);
+      totalMag += mag; weighted += mag * freq;
+      if (freq < 250) lowMag += mag;
+    }
+    const centroid = totalMag > 0 ? weighted / totalMag : 0;
+    const lowRatio = totalMag > 0 ? lowMag / totalMag : 0;
+
+    const name = filename.toLowerCase();
+    const hints = {
+      drums: /kick|snare|hat|hihat|clap|perc|drum|loop.?beat|808.?beat|cymbal|ride|tom\b/,
+      bass: /bass|808(?!.*beat)|sub\b/,
+      keys: /keys?|piano|chord|melod|synth|pad|pluck|lead\b/,
+      fx: /\bfx\b|riser|sweep|impact|vocal|vox|texture/,
+    };
+    const scores = { drums: 0, bass: 0, keys: 0, other: 0 };
+    if (hints.drums.test(name)) scores.drums += 3;
+    if (hints.bass.test(name)) scores.bass += 3;
+    if (hints.keys.test(name)) scores.keys += 3;
+    if (hints.fx.test(name)) scores.other += 3;
+    if (spikiness > 1.8) scores.drums += 2;
+    if (centroid < 300 && lowRatio > 0.5) scores.bass += 2;
+    if (centroid >= 300 && spikiness < 1.8) scores.keys += 1.5;
+    if (lowRatio < 0.15 && centroid > 2000) scores.other += 1;
+
+    let type = "other", topScore = -Infinity;
+    for (const k of Object.keys(scores)) if (scores[k] > topScore) { topScore = scores[k]; type = k; }
+    const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
+    const confidence = totalScore > 0 ? topScore / totalScore : 0;
+    return { type, confidence, features: { spikiness, centroid, lowRatio } };
+  }
+
+  function timeStretch(samples, alpha, frameSize = 2048) {
+    if (Math.abs(alpha - 1) < 0.005) return samples.slice();
+    const synthesisHop = Math.floor(frameSize / 4);
+    const analysisHopIdeal = synthesisHop / alpha;
+    const searchWindow = Math.floor(synthesisHop / 2);
+    const overlapLen = frameSize - synthesisHop;
+    const win = hann(frameSize);
+    const targetLen = Math.max(1, Math.floor(samples.length * alpha));
+    const outLen = targetLen + frameSize;
+    const out = new Float32Array(outLen);
+    const outWeight = new Float32Array(outLen);
+    // nominalPos advances by the ideal hop every frame regardless of what
+    // the similarity search picks, so deviations stay bounded instead of
+    // accumulating into drift (which, on periodic material, exhausts the
+    // input early and leaves silence).
+    let nominalPos = 0, outPos = 0, prevFrame = null;
+
+    while (nominalPos < samples.length - frameSize && outPos < outLen - frameSize) {
+      const nominalInt = Math.round(nominalPos);
+      let bestOffset = nominalInt;
+      let tailEnergy = 0;
+      if (prevFrame) for (let i = 0; i < overlapLen; i++) tailEnergy += prevFrame[synthesisHop + i] ** 2;
+      const energyGate = overlapLen * 1e-6;
+      if (prevFrame && tailEnergy > energyGate) {
+        let bestScore = -Infinity;
+        const lo = Math.max(0, nominalInt - searchWindow);
+        const hi = Math.min(samples.length - frameSize, nominalInt + searchWindow);
+        for (let cand = lo; cand <= hi; cand++) {
+          let dot = 0, candEnergy = 0;
+          for (let i = 0; i < overlapLen; i++) {
+            const s = samples[cand + i];
+            dot += s * prevFrame[synthesisHop + i];
+            candEnergy += s * s;
+          }
+          const score = dot / Math.sqrt(candEnergy * tailEnergy + 1e-9) - 1e-7 * Math.abs(cand - nominalInt);
+          if (score > bestScore) { bestScore = score; bestOffset = cand; }
+        }
+      }
+      const frame = new Float32Array(frameSize);
+      for (let i = 0; i < frameSize; i++) frame[i] = (samples[bestOffset + i] || 0) * win[i];
+      for (let i = 0; i < frameSize; i++) {
+        if (outPos + i < outLen) { out[outPos + i] += frame[i]; outWeight[outPos + i] += win[i]; }
+      }
+      prevFrame = frame;
+      outPos += synthesisHop;
+      nominalPos += analysisHopIdeal;
+    }
+    for (let i = 0; i < outLen; i++) out[i] = outWeight[i] > 1e-6 ? out[i] / outWeight[i] : 0;
+    return out.slice(0, targetLen);
+  }
+
+  // ---------- Phase-vocoder time-stretch (for tonal / polyphonic material) ----------
+  // WSOLA keeps ONE periodicity coherent; a chord has several incommensurate
+  // ones, so its splices detune polyphonic material (worst near ratio 1).
+  // The phase vocoder tracks every FFT bin's phase independently, which is
+  // what chords, pads and basslines need. Drums stay on WSOLA (transients).
+  function ifft(re, im) {
+    const n = re.length;
+    for (let i = 0; i < n; i++) im[i] = -im[i];
+    fft(re, im);
+    for (let i = 0; i < n; i++) { re[i] /= n; im[i] = -im[i] / n; }
+  }
+
+  function timeStretchPV(samples, alpha, frameSize = 4096) {
+    if (Math.abs(alpha - 1) < 0.002) return samples.slice();
+    const hopS = frameSize / 4;
+    const hopA = hopS / alpha;
+    const win = hann(frameSize);
+    const targetLen = Math.max(1, Math.floor(samples.length * alpha));
+    const outLen = targetLen + frameSize;
+    const out = new Float32Array(outLen);
+    const norm = new Float32Array(outLen);
+    const half = frameSize / 2;
+    const prevPhase = new Float32Array(half + 1);
+    const accPhase = new Float32Array(half + 1);
+    const twoPi = 2 * Math.PI;
+    const expectPerHopA = new Float32Array(half + 1);
+    for (let k = 0; k <= half; k++) expectPerHopA[k] = (twoPi * k * hopA) / frameSize;
+
+    let outPos = 0, frameIdx = 0;
+    while (outPos < outLen - frameSize) {
+      const aPos = Math.round(frameIdx * hopA);
+      if (aPos + frameSize > samples.length) break;
+      const re = new Float32Array(frameSize);
+      const im = new Float32Array(frameSize);
+      for (let i = 0; i < frameSize; i++) re[i] = samples[aPos + i] * win[i];
+      fft(re, im);
+      const mag = new Float32Array(half + 1);
+      for (let k = 0; k <= half; k++) {
+        mag[k] = Math.hypot(re[k], im[k]);
+        const phase = Math.atan2(im[k], re[k]);
+        if (frameIdx === 0) {
+          accPhase[k] = phase;
+        } else {
+          let delta = phase - prevPhase[k] - expectPerHopA[k];
+          delta -= twoPi * Math.round(delta / twoPi);
+          const trueOmega = (twoPi * k) / frameSize + delta / hopA;
+          accPhase[k] += trueOmega * hopS;
+        }
+        prevPhase[k] = phase;
+      }
+      const sre = new Float32Array(frameSize);
+      const sim = new Float32Array(frameSize);
+      for (let k = 0; k <= half; k++) {
+        sre[k] = mag[k] * Math.cos(accPhase[k]);
+        sim[k] = mag[k] * Math.sin(accPhase[k]);
+        if (k > 0 && k < half) { sre[frameSize - k] = sre[k]; sim[frameSize - k] = -sim[k]; }
+      }
+      ifft(sre, sim);
+      for (let i = 0; i < frameSize; i++) {
+        if (outPos + i < outLen) { out[outPos + i] += sre[i] * win[i]; norm[outPos + i] += win[i] * win[i]; }
+      }
+      outPos += hopS;
+      frameIdx++;
+    }
+    for (let i = 0; i < outLen; i++) out[i] = norm[i] > 1e-6 ? out[i] / norm[i] : 0;
+    return out.slice(0, targetLen);
+  }
+
+  function stretchToTempo(samples, currentBpm, targetBpm) {
+    const alpha = currentBpm / targetBpm;
+    return timeStretch(samples, alpha);
+  }
+
+  // Tempo-match AND re-pitch in one pass: stretch by alpha*r (pitch
+  // preserved), then resample by 1/r so the length lands at alpha*len and
+  // the pitch rises by r. `algorithm` is "wsola" (drums/transients) or
+  // "pv" (tonal material).
+  function stretchAndShift(samples, sampleRate, alpha, semitones, resampleFn, algorithm = "wsola") {
+    const r = Math.pow(2, semitones / 12);
+    const stretcher = algorithm === "pv" ? timeStretchPV : timeStretch;
+    const stretched = stretcher(samples, alpha * r);
+    if (Math.abs(r - 1) < 1e-6) return stretched;
+    return resampleFn(stretched, sampleRate * r, sampleRate);
+  }
+
+  function analyze(channelData, sampleRate, filename = "") {
+    const mono = toMono(channelData);
+    const tempo = estimateTempo(mono, sampleRate);
+    const key = estimateKey(mono, sampleRate);
+    const type = classify(mono, sampleRate, filename);
+    return { tempo, key, type };
+  }
+
+  return { analyze, estimateTempo, estimateKey, classify, toMono, fft, hann, timeStretch, timeStretchPV, stretchToTempo, stretchAndShift, NOTE_NAMES };
+})();
+
+/* =========================================================================
+   WAV encoder - 16 or 24-bit PCM (24-bit default for Maschine-friendly export)
+   ========================================================================= */
+function encodeWavBytes(channelData, sampleRate, bitDepth = 24) {
+  const numChannels = channelData.length;
+  const numFrames = channelData[0].length;
+  const bytesPerSample = bitDepth === 24 ? 3 : 2;
+  const blockAlign = numChannels * bytesPerSample;
+  const dataSize = numFrames * blockAlign;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+  function writeStr(offset, str) { for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i)); }
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitDepth, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataSize, true);
+  let offset = 44;
+  const maxInt = bitDepth === 24 ? 0x7fffff : 0x7fff;
+  for (let i = 0; i < numFrames; i++) {
+    for (let c = 0; c < numChannels; c++) {
+      const s = Math.max(-1, Math.min(1, channelData[c][i] || 0));
+      const intVal = Math.round(s * maxInt);
+      if (bitDepth === 24) {
+        view.setUint8(offset, intVal & 0xff);
+        view.setUint8(offset + 1, (intVal >> 8) & 0xff);
+        view.setUint8(offset + 2, (intVal >> 16) & 0xff);
+      } else {
+        view.setInt16(offset, intVal, true);
+      }
+      offset += bytesPerSample;
+    }
+  }
+  return new Uint8Array(buffer);
+}
+function encodeWav(channelData, sampleRate, bitDepth = 24) {
+  return new Blob([encodeWavBytes(channelData, sampleRate, bitDepth)], { type: "audio/wav" });
+}
+
+/* =========================================================================
+   Camelot-wheel key compatibility, bar-length detection, resampling, and
+   a minimal store-only ZIP writer (verified against Python's zipfile
+   module before shipping - see test notes).
+   ========================================================================= */
+const CAMELOT_MAJOR = { C: "8B", G: "9B", D: "10B", A: "11B", E: "12B", B: "1B", "F#": "2B", "C#": "3B", "G#": "4B", "D#": "5B", "A#": "6B", F: "7B" };
+const CAMELOT_MINOR = { A: "8A", E: "9A", B: "10A", "F#": "11A", "C#": "12A", "G#": "1A", "D#": "2A", "A#": "3A", F: "4A", C: "5A", G: "6A", D: "7A" };
+function toCamelot(keyStr) {
+  const [note, mode] = (keyStr || "").split(" ");
+  const map = mode === "major" ? CAMELOT_MAJOR : CAMELOT_MINOR;
+  return map[note] || null;
+}
+function camelotCompatible(keyA, keyB) {
+  if (!keyA || !keyB) return true;
+  const a = toCamelot(keyA), b = toCamelot(keyB);
+  if (!a || !b) return true;
+  if (a === b) return true;
+  const na = parseInt(a, 10), la = a.slice(String(na).length);
+  const nb = parseInt(b, 10), lb = b.slice(String(nb).length);
+  if (la === lb) {
+    const diff = (na - nb + 12) % 12;
+    if (diff === 1 || diff === 11) return true;
+  }
+  if (na === nb && la !== lb) return true;
+  return false;
+}
+
+// ---------- unified-key transposition math ----------
+function parseKey(keyStr) {
+  const [note, mode] = (keyStr || "").split(" ");
+  const root = SampleAnalysis.NOTE_NAMES.indexOf(note);
+  if (root < 0 || (mode !== "major" && mode !== "minor")) return null;
+  return { root, mode };
+}
+function keyToString(k) { return `${SampleAnalysis.NOTE_NAMES[k.root]} ${k.mode}`; }
+
+// Semitones to move a sample so it sits in the project key. Same mode:
+// match the root. Different mode: aim for the relative key (A minor <->
+// C major share every note), which keeps the sample's own character
+// instead of forcing major material into minor. Shift is kept within
+// +/-6 st; on an exact 6-st tie, bass goes down (stays low), else up.
+function semitonesToProjectKey(sampleKeyStr, projectKey, preferDown) {
+  const sk = parseKey(sampleKeyStr);
+  if (!sk || !projectKey) return 0;
+  let targetRoot = projectKey.root;
+  if (sk.mode !== projectKey.mode) {
+    targetRoot = projectKey.mode === "minor" ? (projectKey.root + 3) % 12 : (projectKey.root + 9) % 12;
+  }
+  let diff = ((targetRoot - sk.root) % 12 + 12) % 12; // 0..11
+  if (diff > 6 || (diff === 6 && preferDown)) diff -= 12;
+  return diff;
+}
+
+function naturalBars(durationSeconds, bpm) {
+  const rawBars = (durationSeconds * bpm) / 240;
+  const candidates = [1, 2, 4, 8, 16, 32];
+  let best = candidates[0], bestDist = Infinity;
+  for (const c of candidates) {
+    const dist = Math.abs(Math.log2(c) - Math.log2(Math.max(rawBars, 0.1)));
+    if (dist < bestDist) { bestDist = dist; best = c; }
+  }
+  return best;
+}
+
+function resample(samples, fromRate, toRate) {
+  if (fromRate === toRate) return samples.slice();
+  const ratio = toRate / fromRate;
+  const outLen = Math.round(samples.length * ratio);
+  const out = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const srcPos = i / ratio;
+    const i0 = Math.floor(srcPos);
+    const i1 = Math.min(i0 + 1, samples.length - 1);
+    const frac = srcPos - i0;
+    out[i] = (samples[i0] || 0) * (1 - frac) + (samples[i1] || 0) * frac;
+  }
+  return out;
+}
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildZip(files) {
+  const encoder = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  for (const file of files) {
+    const nameBytes = encoder.encode(file.name);
+    const data = file.data;
+    const crc = crc32(data);
+    const size = data.length;
+
+    const local = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    local.set(nameBytes, 30);
+    localParts.push(local, data);
+
+    const central = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    central.set(nameBytes, 46);
+    centralParts.push(central);
+    offset += local.length + data.length;
+  }
+  const centralStart = offset;
+  let centralSize = 0;
+  for (const c of centralParts) centralSize += c.length;
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, centralStart, true);
+  ev.setUint16(20, 0, true);
+  const totalLen = localParts.reduce((a, p) => a + p.length, 0) + centralSize + end.length;
+  const out = new Uint8Array(totalLen);
+  let pos = 0;
+  for (const p of localParts) { out.set(p, pos); pos += p.length; }
+  for (const p of centralParts) { out.set(p, pos); pos += p.length; }
+  out.set(end, pos);
+  return out;
+}
+
+/* =========================================================================
+   Library: scanning, saved analysis, typed search and saved packs.
+   (Carried over from the earlier Crate Alchemist page; the rack UI in
+   04-rack.js provides renderLibrary / renderSlots / renderIndexRow.)
+   ========================================================================= */
+const samples = new Map(); // id -> record
+let audioCtx = null;
+function getCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+
+// Corrections are kept with the saved analysis index (see AnalysisIndex),
+// so a fix you make to a tempo, key or part sticks across sessions.
+const correctionsCache = new Map();
+function loadCorrection(id) { return correctionsCache.get(id) || null; }
+function saveCorrection(id, data) { correctionsCache.set(id, data); stemCache.clear(); AnalysisIndex.patch(id, { corrected: data }); }
+
+function makeId(file) { return `${file.webkitRelativePath || file.name}|${file.size}|${file.lastModified}`; }
+function fmtDuration(s) { const m = Math.floor(s / 60); const sec = Math.round(s % 60); return `${m}:${String(sec).padStart(2, "0")}`; }
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._h);
+  toast._h = setTimeout(() => t.classList.remove("show"), 2400);
+}
+function effField(rec, field) {
+  return (rec.corrected && rec.corrected[field] != null) ? rec.corrected[field] : rec[field];
+}
+function escapeHtml(s) { return (s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function escapeAttr(s) { return escapeHtml(s); }
+function fmtBpm(b) { return Math.abs(b - Math.round(b)) < 0.05 ? String(Math.round(b)) : b.toFixed(1); }
+function sharpKeyName(pc, mode) { return `${SampleAnalysis.NOTE_NAMES[pc]} ${mode}`; }
+function fmtShift(st) { return st === 0 ? "" : `${st > 0 ? "+" : ""}${st} st`; }
+function slugify(s) { return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""); }
+function packOf(rec) { const p = (rec.relPath || "").split("/"); return p.length > 1 ? p[0] : "Loose files"; }
+
+/* ---------- ingest ---------- */
+async function handleFiles(fileList) {
+  const files = Array.from(fileList).filter((f) => /\.(wav|mp3|aif|aiff|flac|m4a|ogg|webm)$/i.test(f.name));
+  if (!files.length) { toast("No audio files found in that selection."); return; }
+  const bar = document.getElementById("progressBar");
+  const fill = document.getElementById("progressFill");
+  const label = document.getElementById("progressLabel");
+  const count = document.getElementById("progressCount");
+  bar.classList.add("active");
+  let done = 0;
+  let reused = 0;
+  for (const file of files) {
+    const existing = samples.get(makeId(file));
+    if (existing && !existing.error) { done++; continue; }
+    label.textContent = `Reading "${file.name}"`;
+    count.textContent = `${done}/${files.length}`;
+    fill.style.width = `${Math.round((done / files.length) * 100)}%`;
+    await new Promise((r) => setTimeout(r, 0));
+    try {
+      if (await analyzeAndStore(file)) reused++;
+    } catch (err) {
+      const id = makeId(file);
+      samples.set(id, { id, name: file.name, relPath: file.webkitRelativePath || file.name, error: true, errorMsg: String(err && err.message || err) });
+    }
+    done++;
+  }
+  fill.style.width = "100%";
+  count.textContent = `${done}/${files.length}`;
+  setTimeout(() => bar.classList.remove("active"), 600);
+  renderLibrary();
+  renderSlots();
+  renderIndexRow();
+  onLibraryGrew();
+  toast(`Loaded ${files.length} sample${files.length === 1 ? "" : "s"}${reused ? ` (${reused} from saved analysis)` : ""}.`);
+}
+
+async function analyzeAndStore(file) {
+  const id = makeId(file);
+  const arrayBuffer = await file.arrayBuffer();
+  const ctx = getCtx();
+  const audioBuffer = await ctx.decodeAudioData(arrayBuffer.slice(0));
+  const channelData = [];
+  for (let c = 0; c < audioBuffer.numberOfChannels; c++) channelData.push(audioBuffer.getChannelData(c));
+  const relPath = file.webkitRelativePath || file.name;
+  // Saved analysis means only the decode above is needed; returns true then.
+  const cached = await AnalysisIndex.get(id);
+  let a;
+  if (cached) {
+    a = cached;
+  } else {
+    const { tempo, key, type } = SampleAnalysis.analyze(channelData, audioBuffer.sampleRate, relPath);
+    const feel = sampleFeel(channelData, audioBuffer.sampleRate, tempo.bpm);
+    a = {
+      bpm: Math.round(reconcileTempo(tempo.bpm, feel, audioBuffer.duration) * 10) / 10, bpmConf: tempo.confidence,
+      key: key.key, keyConf: key.confidence,
+      type: type.type, typeConf: type.confidence,
+      feel,
+      corrected: loadCorrection(id) || {},
+    };
+    await AnalysisIndex.put(id, { ...a, relPath, duration: audioBuffer.duration });
+  }
+  const correction = loadCorrection(id) || a.corrected || {};
+  correctionsCache.set(id, correction);
+
+  const rec = {
+    id, name: file.name, relPath,
+    duration: audioBuffer.duration,
+    sampleRate: audioBuffer.sampleRate,
+    numChannels: audioBuffer.numberOfChannels,
+    bpm: a.bpm, bpmConf: a.bpmConf,
+    key: a.key, keyConf: a.keyConf,
+    type: a.type, typeConf: a.typeConf,
+    feel: a.feel || null,
+    corrected: correction,
+    buffer: audioBuffer,
+  };
+  samples.set(id, rec);
+  return !!cached;
+}
+
+/* =========================================================================
+   Saved analysis index
+   Tempo, key, part and feel for every sample are kept in this browser
+   (IndexedDB), keyed by path + size + modified time, so a rescan only has
+   to decode audio, not analyze it again. Nothing leaves the device.
+   ========================================================================= */
+const ANALYSIS_VERSION = 2;
+const AnalysisIndex = (() => {
+  const mem = new Map();
+  let dbp = null;
+  let persistent = false;
+  function open() {
+    if (dbp) return dbp;
+    dbp = new Promise((res) => {
+      try {
+        if (!window.indexedDB) return res(null);
+        // v2 adds "packs": the folders you've saved (a pointer to each folder,
+        // never the audio itself)
+        const rq = window.indexedDB.open("crate-alchemist", 2);
+        rq.onupgradeneeded = () => {
+          const db = rq.result;
+          if (!db.objectStoreNames.contains("analysis")) db.createObjectStore("analysis");
+          if (!db.objectStoreNames.contains("packs")) db.createObjectStore("packs", { keyPath: "id" });
+        };
+        rq.onsuccess = () => { persistent = true; rq.result.onversionchange = () => { try { rq.result.close(); } catch (e) {} }; res(rq.result); };
+        rq.onerror = () => res(null);
+        rq.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return dbp;
+  }
+  function req(db, mode, fn) {
+    return new Promise((res) => {
+      try {
+        const tx = db.transaction("analysis", mode);
+        const r = fn(tx.objectStore("analysis"));
+        if (r) { r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
+        else { tx.oncomplete = () => res(true); tx.onerror = () => res(null); }
+      } catch (e) { res(null); }
+    });
+  }
+  async function get(id) {
+    if (mem.has(id)) return mem.get(id);
+    const db = await open();
+    if (!db) return null;
+    const v = await req(db, "readonly", (s) => s.get(id));
+    if (v && v.v === ANALYSIS_VERSION) { mem.set(id, v); return v; }
+    return null;
+  }
+  async function put(id, val) {
+    const rec = { ...val, v: ANALYSIS_VERSION };
+    mem.set(id, rec);
+    const db = await open();
+    if (db) await req(db, "readwrite", (s) => s.put(rec, id));
+  }
+  async function patch(id, fields) {
+    const cur = (await get(id)) || null;
+    if (!cur) return;
+    await put(id, { ...cur, ...fields });
+  }
+  async function all() {
+    const db = await open();
+    const out = new Map(mem);
+    if (db) {
+      const keys = (await req(db, "readonly", (s) => s.getAllKeys())) || [];
+      const vals = (await req(db, "readonly", (s) => s.getAll())) || [];
+      keys.forEach((k, i) => { if (vals[i] && vals[i].v === ANALYSIS_VERSION) out.set(k, vals[i]); });
+    }
+    return out;
+  }
+  async function clear() {
+    mem.clear();
+    const db = await open();
+    if (db) await req(db, "readwrite", (s) => s.clear());
+  }
+  async function importEntries(entries) {
+    let n = 0;
+    for (const [id, val] of entries) {
+      if (!val || typeof val !== "object" || typeof id !== "string") continue;
+      if (typeof val.bpm !== "number" || typeof val.key !== "string" || typeof val.type !== "string") continue;
+      await put(id, val);
+      n++;
+    }
+    return n;
+  }
+  return { open, get, put, patch, all, clear, importEntries, isPersistent: () => persistent };
+})();
+
+// Mono, 22.05 kHz copy for feel analysis (same path for samples and the reference,
+// so their brightness and busyness are measured the same way).
+const FEEL_SR = 22050;
+function toAnalysisMono(channels, sr, maxSeconds) {
+  const len = Math.min(channels[0].length, Math.round((maxSeconds || 1e9) * sr));
+  let mono = new Float32Array(len);
+  for (let c = 0; c < channels.length; c++) {
+    const ch = channels[c];
+    for (let i = 0; i < len; i++) mono[i] += ch[i] / channels.length;
+  }
+  if (sr >= 2 * FEEL_SR - 1) {
+    // average neighbours first, a cheap low-pass so the downsample doesn't alias
+    const half = new Float32Array(Math.floor(len / 2));
+    for (let i = 0; i < half.length; i++) half[i] = 0.5 * (mono[2 * i] + mono[2 * i + 1]);
+    mono = half;
+    sr = sr / 2;
+  }
+  return resample(mono, sr, FEEL_SR);
+}
+function sampleFeel(channels, sr, bpm) {
+  try {
+    const mono = toAnalysisMono(channels, sr, 30);
+    if (mono.length < FEEL_SR * 0.25) return null;
+    // the Track Reader core also gives a second tempo opinion for loops
+    const prof = TrackReaderCore.analyze(mono, FEEL_SR, { maxSeconds: 30 });
+    const f = prof.feel;
+    return {
+      bright: f.brightness.score, centroid: Math.max(20, f.brightness.centroidHz), brightLabel: f.brightness.label,
+      busy: f.busyness.score, busyLabel: f.busyness.label,
+      low: f.bands.low.fill, mid: f.bands.mid.fill, high: f.bands.high.fill,
+      loudest: ["low", "mid", "high"].sort((a, b) => f.bands[b].fill - f.bands[a].fill)[0],
+      tempo2: prof.tempo.bpm, tempo2Conf: prof.tempo.confidence,
+    };
+  } catch (e) { return null; }
+}
+
+// The September tempo reader is tuned for drum loops; tonal loops sometimes
+// read off. Loops are cut to whole bars (1, 2, 4, 8...), so when the Track
+// Reader core disagrees, keep whichever tempo makes the loop's length land
+// closer to a whole power-of-two number of bars.
+function reconcileTempo(bpm, feel, duration) {
+  if (!feel || !feel.tempo2 || feel.tempo2Conf < 0.5 || !duration) return bpm;
+  const t = feel.tempo2;
+  if ([bpm, bpm * 2, bpm / 2].some((b) => Math.abs(b - t) / t < 0.03)) return bpm;
+  const offGrid = (b) => { const l = Math.log2(Math.max(0.25, (duration * b) / 240)); return Math.abs(l - Math.round(l)); };
+  return offGrid(t) + 0.05 < offGrid(bpm) ? t : bpm;
+}
+
+// A loop at half or double the project tempo plays at its natural speed:
+// pick whichever of bpm, 2x, 1/2x sits closest to the target.
+function effectiveBpm(rec) {
+  const bpm = effField(rec, "bpm");
+  const opts = [bpm, bpm * 2, bpm / 2];
+  return opts.reduce((a, b) => (Math.abs(Math.log(b / targetBpm)) < Math.abs(Math.log(a / targetBpm)) ? b : a));
+}
+
+/* ---------- percentiles ---------- */
+function sortedPool(values) { return Float64Array.from(values).sort(); }
+function percentileIn(sorted, v) {
+  const n = sorted.length;
+  if (n < 2) return 0.5;
+  let lo = 0, hi = n;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (sorted[m] < v) lo = m + 1; else hi = m; }
+  const below = lo;
+  let hi2 = lo;
+  while (hi2 < n && sorted[hi2] === v) hi2++;
+  const equal = hi2 - lo;
+  return (below + 0.5 * Math.max(0, equal - 1)) / (n - 1);
+}
+
+/* =========================================================================
+   Typed search: "warm analog bassline", "dark keys 90 bpm A minor", "8A"
+   Part, tone and groove words are read from the sound; tempo and key from
+   the analysis; every other word is matched against file and folder names.
+   ========================================================================= */
+const SEARCH_ROLES = {
+  drums: ["drum", "drums", "beat", "beats", "kick", "kicks", "snare", "snares", "hat", "hats", "hihat", "hihats", "perc", "percussion", "break", "breaks", "breakbeat", "groove", "top", "tops", "clap", "claps", "shaker", "cymbal", "ride", "tom", "toms"],
+  bass: ["bass", "bassline", "basslines", "sub", "subs", "808", "808s", "reese", "lowend"],
+  keys: ["keys", "key", "piano", "pianos", "rhodes", "chord", "chords", "pad", "pads", "organ", "ep", "epiano", "wurli", "wurlitzer", "keyboard", "clav", "synth", "synths"],
+  other: ["vocal", "vocals", "vox", "voice", "fx", "sfx", "guitar", "guitars", "string", "strings", "brass", "horn", "horns", "flute", "lead", "leads", "melody", "melodies", "pluck", "plucks", "arp", "arps", "bell", "bells", "texture", "ambience", "riser"],
+};
+const SEARCH_TONE = {
+  warm: -1, dark: -1, mellow: -1, soft: -1, muted: -1, smooth: -1, round: -1, mild: -1, deep: -1, moody: -1,
+  bright: 1, crisp: 1, airy: 1, shiny: 1, sparkly: 1, sharp: 1, glassy: 1, shimmering: 1, clear: 1,
+};
+const SEARCH_TEXTURE = ["analog", "analogue", "vintage", "tape", "dusty", "lofi", "lo-fi", "retro", "old", "vinyl", "saturated", "gritty"];
+const SEARCH_BUSY = {
+  busy: 1, fast: 1, rolling: 1, dense: 1, energetic: 1, hype: 1, driving: 1, bouncy: 1, choppy: 1,
+  sparse: -1, minimal: -1, chill: -1, laid: -1, laidback: -1, simple: -1, calm: -1, relaxed: -1,
+};
+const SEARCH_WEIGHT = { heavy: 1, big: 1, punchy: 1, fat: 1, thick: 1, boomy: 1, thin: -1, light: -1, small: -1 };
+const SEARCH_STOP = new Set(["a", "an", "the", "with", "and", "some", "loop", "loops", "sample", "samples", "of", "in", "for", "that", "like", "me", "find", "show", "kind", "sound", "sounds", "sounding", "vibe", "type", "style", "one", "ones", "back", "please"]);
+
+function parseQuery(q) {
+  const out = { roles: new Set(), roleWords: [], tone: 0, toneWord: "", texture: [], busy: 0, busyWord: "", weight: 0, weightWord: "", key: null, mode: null, bpm: null, words: [], any: false };
+  let s = (q || "").toLowerCase().replace(/[“”"]/g, " ").replace(/\s+/g, " ").trim();
+  if (!s) return out;
+  out.any = true;
+  // tempo: "90 bpm", "90bpm", "85-95 bpm", "around 90 bpm"
+  s = s.replace(/(\d{2,3})\s*(?:-|to|–)\s*(\d{2,3})\s*bpm/, (m, a, b) => { out.bpm = { lo: +a, hi: +b, label: `${a}–${b} bpm` }; return " "; });
+  s = s.replace(/(\d{2,3})\s*bpm/, (m, a) => { out.bpm = { lo: +a * 0.95, hi: +a * 1.05, label: `about ${a} bpm` }; return " "; });
+  s = s.replace(/\bslow\b/, () => { if (!out.bpm) out.bpm = { lo: 0, hi: 95, label: "slow (under 95 bpm)" }; return " "; });
+  s = s.replace(/\b(fast|uptempo|up-tempo)\b/, () => { if (!out.bpm) out.bpm = { lo: 128, hi: 999, label: "fast (128+ bpm)" }; out.busy = out.busy || 0; return " "; });
+  // camelot: "8a"
+  s = s.replace(/\b(1[0-2]|[1-9])([ab])\b/, (m, n, l) => {
+    const want = `${n}${l.toUpperCase()}`;
+    for (const mode of ["major", "minor"]) for (let pc = 0; pc < 12; pc++) {
+      if (toCamelot(sharpKeyName(pc, mode)) === want) { out.key = { root: pc, mode }; }
+    }
+    return " ";
+  });
+  // key names: "a minor", "f# min", "bb major", "am", "c#m", "ebmaj"
+  const FLAT = { db: "C#", eb: "D#", gb: "F#", ab: "G#", bb: "A#" };
+  s = s.replace(/\b([a-g])(#|b|♯|♭)?\s*(major|minor|maj|min|m)\b/, (m, n, acc, md) => {
+    let name = n.toUpperCase();
+    if (acc === "#" || acc === "♯") name += "#";
+    else if (acc === "b" || acc === "♭") name = FLAT[n + "b"] || name;
+    const root = SampleAnalysis.NOTE_NAMES.indexOf(name);
+    if (root >= 0) out.key = { root, mode: /^maj/.test(md) ? "major" : "minor" };
+    return " ";
+  });
+  s = s.replace(/\b(minor|major)\b/, (m, md) => { out.mode = md; return " "; });
+  s = s.replace(/\b(sad|emotional|melancholy|melancholic)\b/, () => { if (!out.mode) out.mode = "minor"; out.tone = out.tone || -1; out.toneWord = out.toneWord || "moody"; return " "; });
+  s = s.replace(/\b(happy|uplifting|joyful|sunny)\b/, () => { if (!out.mode) out.mode = "major"; return " "; });
+  s = s.replace(/\blaid[\s-]back\b/, " laidback ");
+  for (const raw of s.split(/[\s,;/+]+/)) {
+    const w = raw.replace(/^[^a-z0-9#-]+|[^a-z0-9#]+$/g, "");
+    if (!w || SEARCH_STOP.has(w)) continue;
+    let used = false;
+    for (const [role, list] of Object.entries(SEARCH_ROLES)) {
+      if (list.includes(w)) { out.roles.add(role); out.roleWords.push(w); used = true; }
+    }
+    if (w in SEARCH_TONE) { out.tone = SEARCH_TONE[w]; out.toneWord = w; used = true; }
+    if (SEARCH_TEXTURE.includes(w)) { out.texture.push(w); used = true; }
+    if (w in SEARCH_BUSY) { out.busy = SEARCH_BUSY[w]; out.busyWord = w; used = true; }
+    if (w in SEARCH_WEIGHT) { out.weight = SEARCH_WEIGHT[w]; out.weightWord = w; used = true; }
+    // "deep" is also a tone word; "key" as a role only when it's alone in the query
+    if (!used || SEARCH_TEXTURE.includes(w)) out.words.push(w);
+  }
+  if (out.roleWords.length === 1 && out.roleWords[0] === "key" && (out.key || out.mode)) { out.roles.delete("keys"); out.roleWords = []; }
+  return out;
+}
+
+function describeQuery(pq) {
+  const parts = [];
+  if (pq.roles.size) parts.push([...pq.roles].join(" or "));
+  if (pq.tone) parts.push(`${pq.toneWord} tone`);
+  if (pq.texture.length) parts.push(`${pq.texture.join(", ")} (from names, leaning warmer)`);
+  if (pq.busy) parts.push(`${pq.busyWord} groove`);
+  if (pq.weight) parts.push(`${pq.weightWord} low end`);
+  if (pq.key) parts.push(`${keyToString(pq.key)} or a key that fits`);
+  else if (pq.mode) parts.push(pq.mode);
+  if (pq.bpm) parts.push(pq.bpm.label);
+  const free = pq.words.filter((w) => !pq.texture.includes(w));
+  if (free.length) parts.push(`“${free.join(" ")}” in names`);
+  return parts.join(" · ");
+}
+
+function nameHas(rec, w) {
+  const hay = rec.relPath.toLowerCase();
+  if (hay.includes(w)) return true;
+  if (w.length > 3 && w.endsWith("s") && hay.includes(w.slice(0, -1))) return true;
+  return false;
+}
+
+// Percentiles of tone/groove within each part, so "warm bass" means warm for a bass.
+function feelPercentiles(list) {
+  const byType = {};
+  list.forEach((r) => { if (r.feel) (byType[effField(r, "type")] ||= []).push(r.feel); });
+  const pools = {};
+  for (const [t, peers] of Object.entries(byType)) {
+    pools[t] = { bright: sortedPool(peers.map((x) => Math.log(x.centroid || 500))), busy: sortedPool(peers.map((x) => x.busy)), low: sortedPool(peers.map((x) => x.low)) };
+  }
+  const out = new Map();
+  list.forEach((r) => {
+    if (!r.feel) return;
+    const p = pools[effField(r, "type")];
+    out.set(r.id, { bright: percentileIn(p.bright, Math.log(r.feel.centroid || 500)), busy: percentileIn(p.busy, r.feel.busy), low: percentileIn(p.low, r.feel.low) });
+  });
+  return out;
+}
+
+function searchScore(rec, pq, pct) {
+  let score = 0;
+  const hits = [];
+  const type = effField(rec, "type");
+  // part
+  if (pq.roles.size) {
+    if (pq.roles.has(type)) {
+      score += 4; hits.push(type);
+      const inName = pq.roleWords.find((w) => nameHas(rec, w));
+      if (inName) { score += 1.5; hits.push(`“${inName}” in name`); }
+    }
+    else if (pq.roleWords.some((w) => nameHas(rec, w))) { score += 3; hits.push(`“${pq.roleWords.find((w) => nameHas(rec, w))}” in name`); }
+    else return null;
+  }
+  // tempo
+  if (pq.bpm) {
+    const bpm = effField(rec, "bpm");
+    const ok = [bpm, bpm * 2, bpm / 2].some((b) => b >= pq.bpm.lo && b <= pq.bpm.hi);
+    if (!ok) return null;
+    score += 2; hits.push(`${fmtBpm(bpm)} bpm`);
+  }
+  // key
+  const sk = parseKey(effField(rec, "key"));
+  if (pq.key) {
+    if (type === "drums") { if (!pq.roles.has("drums")) return null; }
+    else if (!sk) return null;
+    else {
+      const want = keyToString(pq.key), have = effField(rec, "key");
+      const relRoot = pq.key.mode === "minor" ? (pq.key.root + 3) % 12 : (pq.key.root + 9) % 12;
+      if (sk.root === pq.key.root && sk.mode === pq.key.mode) { score += 3; hits.push(have); }
+      else if (sk.mode !== pq.key.mode && sk.root === relRoot) { score += 2.5; hits.push(`${have}, same notes`); }
+      else if (camelotCompatible(want, have)) { score += 1.5; hits.push(`${have}, fits`); }
+      else return null;
+    }
+  } else if (pq.mode) {
+    if (type === "drums" && !pq.roles.has("drums")) return null;
+    if (sk && sk.mode === pq.mode) { score += 1.5; hits.push(pq.mode); } else score -= 1;
+  }
+  // tone and groove, from the sound
+  const p = pct.get(rec.id);
+  if (pq.tone && p) {
+    const fit = pq.tone < 0 ? 1 - p.bright : p.bright;
+    if (fit >= 0.55) { score += 1 + 2 * fit; hits.push(`${pq.toneWord} tone`); } else score -= 1;
+  }
+  if (pq.texture.length && p && !pq.tone) {
+    if (p.bright <= 0.5) { score += 1; hits.push("warmer tone"); }
+  }
+  if (pq.busy && p) {
+    const fit = pq.busy > 0 ? p.busy : 1 - p.busy;
+    if (fit >= 0.55) { score += 1 + 1.5 * fit; hits.push(`${pq.busyWord} groove`); } else score -= 0.5;
+  }
+  if (pq.weight && p) {
+    const fit = pq.weight > 0 ? p.low : 1 - p.low;
+    if (fit >= 0.55) { score += 1 + fit; hits.push(`${pq.weightWord} low end`); } else score -= 0.5;
+  }
+  // free words, from file and folder names
+  let wordHits = 0;
+  pq.words.forEach((w) => { if (nameHas(rec, w)) { wordHits++; score += 2.5; hits.push(`“${w}” in name`); } });
+  const parsedSomething = pq.roles.size || pq.tone || pq.busy || pq.weight || pq.key || pq.mode || pq.bpm || pq.texture.length;
+  if (!parsedSomething && pq.words.length && !wordHits) return null;
+  return { score, hits };
+}
+
+/* =========================================================================
+   Saved packs
+   In Chrome and Edge the app can remember which sample folders you use. It
+   keeps a pointer to each folder (a folder handle) in this browser's
+   storage, never the audio. On your next visit one click on "Reload my
+   packs" asks the browser for permission to read them again.
+   Browsers without this (Firefox, Safari) keep the regular folder picker.
+   ========================================================================= */
+const Packs = (() => {
+  const supported = typeof window.showDirectoryPicker === "function";
+  const AUDIO = /\.(wav|mp3|aif|aiff|flac|m4a|ogg|webm)$/i;
+  let list = [];            // [{ id, name, handle, added, files }]
+  const loaded = new Set(); // pack ids read this visit
+  const state = {};         // id -> "granted" | "prompt" | "denied" | "missing"
+  let busy = false;
+
+  async function store(mode, fn) {
+    const db = await AnalysisIndex.open();
+    if (!db || !db.objectStoreNames.contains("packs")) return null;
+    return new Promise((res) => {
+      try {
+        const tx = db.transaction("packs", mode);
+        const r = fn(tx.objectStore("packs"));
+        if (r) { r.onsuccess = () => res(r.result); r.onerror = () => res(null); }
+        else { tx.oncomplete = () => res(true); tx.onerror = () => res(null); }
+      } catch (e) { res(null); }
+    });
+  }
+  async function refresh() {
+    const rows = (await store("readonly", (s) => s.getAll())) || [];
+    list = rows.filter((p) => p && p.handle).sort((a, b) => a.added - b.added);
+    for (const p of list) {
+      try { state[p.id] = await p.handle.queryPermission({ mode: "read" }); }
+      catch (e) { state[p.id] = "missing"; }
+    }
+  }
+  const save = (p) => store("readwrite", (s) => s.put(p));
+  const del = (id) => store("readwrite", (s) => s.delete(id));
+
+  // Walk a folder and give each audio file the same "Pack/sub/file.wav" path
+  // the folder picker would, so saved analysis lines up either way.
+  async function collect(dir, prefix, out) {
+    for await (const h of dir.values()) {
+      if (h.name.startsWith(".")) continue;
+      const path = `${prefix}/${h.name}`;
+      if (h.kind === "directory") await collect(h, path, out);
+      else if (AUDIO.test(h.name)) {
+        try {
+          const f = await h.getFile();
+          try { Object.defineProperty(f, "webkitRelativePath", { value: path, configurable: true }); }
+          catch (e) {}
+          out.push(f.webkitRelativePath === path ? f : {
+            name: f.name, size: f.size, lastModified: f.lastModified, type: f.type, webkitRelativePath: path,
+            arrayBuffer: () => f.arrayBuffer(),
+          });
+        } catch (e) { /* unreadable file: skip */ }
+      }
+    }
+    return out;
+  }
+
+  async function ask(p) {
+    try {
+      let perm = await p.handle.queryPermission({ mode: "read" });
+      if (perm !== "granted") perm = await p.handle.requestPermission({ mode: "read" });
+      state[p.id] = perm;
+      return perm === "granted";
+    } catch (e) {
+      // the folder moved or was deleted, or the click expired before this prompt
+      state[p.id] = e && e.name === "NotFoundError" ? "missing" : (state[p.id] || "prompt");
+      return false;
+    }
+  }
+
+  // Ask for every pack first (each Allow is part of the same click), then read them.
+  async function load(ids) {
+    if (busy) return;
+    const todo = list.filter((p) => !ids || ids.includes(p.id));
+    if (!todo.length) return;
+    busy = true; render();
+    const ok = [];
+    for (const p of todo) if (await ask(p)) ok.push(p);
+    let files = [];
+    const read = [];
+    for (const p of ok) {
+      const got = await collect(p.handle, p.handle.name, []).catch(() => null);
+      if (!got) { state[p.id] = "missing"; continue; }
+      p.files = got.length; save(p); read.push(p);
+      files = files.concat(got);
+    }
+    if (files.length) await handleFiles(files);
+    else if (todo.length && !ok.length) toast("The browser didn't allow it. Click Reload to try again.");
+    read.forEach((p) => loaded.add(p.id));
+    busy = false;
+    render();
+  }
+
+  async function add() {
+    if (!supported) { document.getElementById("folderInput").click(); return; }
+    let handle;
+    try { handle = await window.showDirectoryPicker({ id: "crate-alchemist", mode: "read" }); }
+    catch (e) { return; } // cancelled
+    for (const p of list) {
+      let same = false;
+      try { same = await p.handle.isSameEntry(handle); } catch (e) {}
+      if (same) {
+        if (loaded.has(p.id)) { toast(`"${p.name}" is already saved and loaded.`); return; }
+        return load([p.id]);
+      }
+    }
+    const p = { id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`, name: handle.name, handle, added: Date.now(), files: 0 };
+    const stored = await save(p);
+    list.push(p);
+    state[p.id] = "granted";
+    if (!stored) toast("This browser won't keep the folder, so it's for this visit only.");
+    await load([p.id]);
+  }
+
+  async function remove(id) {
+    const p = list.find((x) => x.id === id);
+    if (!p) return;
+    if (!confirm(`Forget the pack "${p.name}"? Its sounds leave the library now. The files on your drive aren't touched.`)) return;
+    await del(id);
+    list = list.filter((x) => x.id !== id);
+    loaded.delete(id);
+    // drop its sounds unless another saved pack has the same folder name
+    if (!list.some((x) => x.name === p.name)) {
+      const prefix = `${p.name}/`;
+      const gone = new Set();
+      samples.forEach((r, k) => { if ((r.relPath || "").startsWith(prefix)) gone.add(k); });
+      gone.forEach((k) => samples.delete(k));
+      slotState.forEach((s) => { if (gone.has(s.sampleId)) s.sampleId = null; });
+      if (gone.size) { renderLibrary(); renderSlots(); }
+    }
+    render();
+  }
+
+  function render() {
+    const host = document.getElementById("packsHost");
+    if (!host) return;
+    if (!supported) { host.innerHTML = ""; return; }
+    if (!list.length) {
+      host.innerHTML = `<div class="packs"><span class="packs-title">Saved packs</span> <span class="hint">None yet. Folders you add are saved here, so next time it's one click to load them again. Only the folder location is kept, not your audio.</span></div>`;
+      return;
+    }
+    const waiting = list.filter((p) => !loaded.has(p.id) && state[p.id] !== "missing");
+    const rows = list.map((p) => {
+      const st = loaded.has(p.id) ? `loaded${p.files ? `, ${p.files} sounds` : ""}`
+        : state[p.id] === "missing" ? "can't find this folder now" : "not loaded yet";
+      return `<div class="pack-row ${loaded.has(p.id) ? "on" : ""}">
+        <span class="pack-name">${escapeHtml(p.name)}</span>
+        <span class="pack-state">${st}</span>
+        ${loaded.has(p.id) ? "" : `<button class="btn small ghost pack-load" data-id="${p.id}">Load</button>`}
+        <button class="btn small ghost pack-del" data-id="${p.id}" title="Forget this pack">✕</button>
+      </div>`;
+    }).join("");
+    host.innerHTML = `
+      <div class="packs">
+        <div class="packs-head">
+          <span class="packs-title">Saved packs</span>
+          ${waiting.length ? `<button class="btn small primary" id="packsReload" ${busy ? "disabled" : ""}>${busy ? "Loading…" : waiting.length === list.length ? "⟳ Reload my packs" : `⟳ Load the other ${waiting.length}`}</button>` : ""}
+          <button class="btn small ghost" id="packsAdd" ${busy ? "disabled" : ""}>+ Add a pack</button>
+        </div>
+        ${rows}
+        ${waiting.length ? `<div class="hint">Your browser asks you to Allow reading each saved folder once per visit. Saving one parent folder that holds your packs means one click.</div>` : ""}
+      </div>`;
+    const rl = host.querySelector("#packsReload");
+    if (rl) rl.addEventListener("click", () => load(waiting.map((p) => p.id)));
+    host.querySelector("#packsAdd").addEventListener("click", add);
+    host.querySelectorAll(".pack-load").forEach((b) => b.addEventListener("click", () => load([b.getAttribute("data-id")])));
+    host.querySelectorAll(".pack-del").forEach((b) => b.addEventListener("click", () => remove(b.getAttribute("data-id"))));
+  }
+
+  // On open: list saved packs; if the browser still allows them (some
+  // versions offer "Allow on every visit"), load them straight away.
+  async function init() {
+    if (!supported) return;
+    await refresh();
+    render();
+    const ready = list.filter((p) => state[p.id] === "granted");
+    if (ready.length) await load(ready.map((p) => p.id));
+  }
+
+  return { supported, init, add, load, remove, render, waitingCount: () => list.filter((p) => !loaded.has(p.id) && state[p.id] !== "missing").length, _list: () => list };
+})();
+
+/* =========================================================================
+   The rack: slot cards, picking, a shared transport clock, live ON/OFF,
+   per-slot reroll / lock / pan / volume, your track in sync, saved sets,
+   export.
+   ========================================================================= */
+const EXPORT_SR = 44100; // Maschine's default project rate
+const MAX_SLOTS = 8;
+const PARTS = { drums: "Drums", bass: "Bass", keys: "Keys", other: "Extra" };
+const PICK_PRIORITY = { drums: 0, keys: 1, bass: 2, other: 3 };
+
+let targetBpm = 120;
+let tempoTouched = false;
+const SETTINGS_KEY = "crate-alchemist-rack";
+const settings = (() => {
+  const d = { key: "auto", quantize: "beat", variety: 35, master: 85, cratesOpen: true, listen: true };
+  try { return Object.assign(d, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}")); } catch (e) { return d; }
+})();
+function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+
+let slotSeq = 0;
+function newSlot(type, extra) {
+  return Object.assign({ id: `s${++slotSeq}`, type, sampleId: null, locked: false, on: true, solo: false, vol: 80, pan: 0,
+    keyMatch: type === "bass" || type === "keys", folder: "*", back: [], pendingAt: 0, busy: false }, extra || {});
+}
+let slotState = ["drums", "bass", "keys", "other"].map((t) => newSlot(t));
+let selectedId = null;
+const undoStack = [];
+
+function slotById(id) { return slotState.find((s) => s.id === id); }
+function slotRec(slot) { return slot && slot.sampleId ? samples.get(slot.sampleId) || null : null; }
+function slotName(slot) {
+  const same = slotState.filter((s) => s.type === slot.type);
+  return same.length > 1 ? `${PARTS[slot.type]} ${same.indexOf(slot) + 1}` : PARTS[slot.type];
+}
+function nextFrame() { return new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); }
+
+/* ---------- project key ---------- */
+function isManualKey() { return settings.key !== "auto"; }
+function keySourceSlot() { return slotState.find((s) => s.type === "keys" && slotRec(s)) || null; }
+function resolveProjectKey() {
+  if (isManualKey()) return parseKey(settings.key);
+  const ks = keySourceSlot();
+  return ks ? parseKey(effField(slotRec(ks), "key")) : null;
+}
+function slotShift(slot, rec) {
+  if (!rec || !slot.keyMatch || slot.type === "drums") return 0;
+  const pk = resolveProjectKey();
+  if (!pk) return 0;
+  return semitonesToProjectKey(effField(rec, "key"), pk, slot.type === "bass");
+}
+
+/* ---------- picking ---------- */
+// Tempo first: anything needing more than ~35% stretch is out (half and
+// double time count as close). Then key: a slot with Key match on ranks
+// sounds by how small a re-pitch they need; with it off, bass and keys
+// stay on keys that sit well with the project key.
+function eligibleForSlot(slot) {
+  let list = Array.from(samples.values()).filter((r) => !r.error);
+  list = list.filter((r) => slot.type === "other" || effField(r, "type") === slot.type);
+  if (slot.folder && slot.folder !== "*") list = list.filter((r) => packOf(r) === slot.folder);
+  let scored = list.map((r) => {
+    const bpm = effField(r, "bpm");
+    const ratios = [bpm / targetBpm, (bpm * 2) / targetBpm, (bpm / 2) / targetBpm];
+    const best = ratios.reduce((a, b) => (Math.abs(Math.log(b)) < Math.abs(Math.log(a)) ? b : a));
+    return { r, dist: Math.abs(Math.log(best)) };
+  }).filter((x) => x.dist < Math.log(1.35));
+  const pk = resolveProjectKey();
+  const definesKey = !isManualKey() && keySourceSlot() === slot;
+  if (slot.keyMatch && slot.type !== "drums" && pk && !definesKey) {
+    return scored.map((x) => ({ ...x, cost: x.dist + 0.04 * Math.abs(semitonesToProjectKey(effField(x.r, "key"), pk, slot.type === "bass")) }))
+      .sort((a, b) => a.cost - b.cost).map((x) => x.r);
+  }
+  scored.sort((a, b) => a.dist - b.dist);
+  list = scored.map((x) => x.r);
+  if (!slot.keyMatch && (slot.type === "bass" || slot.type === "keys") && pk && !definesKey) {
+    const fits = list.filter((r) => camelotCompatible(keyToString(pk), effField(r, "key")));
+    if (fits.length) list = fits;
+  }
+  return list;
+}
+
+function pushBack(slot, id) {
+  if (!id) return;
+  slot.back.push(id);
+  if (slot.back.length > 30) slot.back.shift();
+}
+function pickForSlot(slot, avoidCurrent) {
+  const prev = slot.sampleId;
+  let pool = listenOn() ? rankForSlot(slot).filter((m) => m.score > 0).map((m) => m.r) : eligibleForSlot(slot);
+  if (!pool.length) { slot.sampleId = null; return false; }
+  // don't deal the same sound into two slots when there's another choice
+  const inUse = new Set(slotState.filter((s) => s !== slot && s.sampleId).map((s) => s.sampleId));
+  const v = settings.variety / 100;
+  let chosen;
+  if (avoidCurrent && prev && v < 0.1) {
+    // low variety: step through the ranking in order, skipping sounds used elsewhere
+    const i = pool.findIndex((r) => r.id === prev);
+    for (let n = 1; n <= pool.length && !chosen; n++) { const r = pool[(i + n) % pool.length]; if (!inUse.has(r.id)) chosen = r; }
+    chosen = chosen || pool[(i + 1) % pool.length];
+  } else {
+    if (avoidCurrent && prev && pool.length > 1) pool = pool.filter((r) => r.id !== prev);
+    const fresh = pool.filter((r) => !inUse.has(r.id));
+    if (fresh.length) pool = fresh;
+    const k = Math.max(1, Math.min(pool.length, Math.round(1 + v * Math.max(0, pool.length * 0.6 - 1))));
+    chosen = pool[Math.floor(Math.random() * k)];
+  }
+  slot.sampleId = chosen.id;
+  if (prev && prev !== chosen.id) pushBack(slot, prev);
+  return true;
+}
+function snapshot() { return slotState.map((s) => ({ id: s.id, sampleId: s.sampleId })); }
+function pushUndo() { undoStack.push(snapshot()); if (undoStack.length > 40) undoStack.shift(); }
+function undo() {
+  const snap = undoStack.pop();
+  if (!snap) { toast("Nothing to undo yet."); return; }
+  snap.forEach((x) => { const s = slotById(x.id); if (s) s.sampleId = x.sampleId; });
+  renderSlots();
+}
+function rerollAll(avoidCurrent = true) {
+  if (!samples.size) { toast("Add a folder of samples first."); return; }
+  if (!tempoTouched) { const b = suggestLibraryTempo(); if (b) setBpm(b, true); }
+  pushUndo();
+  slotState.filter((s) => !s.locked).sort((a, b) => PICK_PRIORITY[a.type] - PICK_PRIORITY[b.type]).forEach((s) => pickForSlot(s, avoidCurrent));
+  renderSlots();
+  const empty = slotState.filter((s) => !s.sampleId && !s.locked).length;
+  if (empty) toast(`${empty} slot${empty === 1 ? "" : "s"} found nothing near ${fmtBpm(targetBpm)} bpm${slotState.some((s) => s.folder !== "*") ? " in its folder" : ""}.`);
+}
+function rerollSlot(slot) {
+  if (!samples.size) { toast("Add a folder of samples first."); return; }
+  pushUndo();
+  if (!pickForSlot(slot, true)) toast(`Nothing for ${slotName(slot)} near ${fmtBpm(targetBpm)} bpm.`);
+  renderSlots();
+}
+function backSlot(slot) {
+  const id = slot.back.pop();
+  if (!id || !samples.get(id)) { toast("No earlier pick in this slot."); return; }
+  pushUndo();
+  slot.sampleId = id;
+  renderSlots();
+}
+function suggestLibraryTempo() {
+  const drumBpms = Array.from(samples.values()).filter((r) => !r.error && effField(r, "type") === "drums").map((r) => effField(r, "bpm"));
+  if (!drumBpms.length) return null;
+  drumBpms.sort((a, b) => a - b);
+  return Math.round(drumBpms[Math.floor(drumBpms.length / 2)]);
+}
+
+/* ---------- Listen: rank against your track ---------- */
+let reference = null; // { name, buffer, profile, bpm, pc, mode, startBar, nudgeBeats, on, vol, loop, keyWasSet }
+function listenOn() { return !!reference && settings.listen; }
+const ROOM_WORDS = { low: "down low", mid: "in the middle", high: "up top" };
+function refFeel() { return reference && reference.profile.feel; }
+
+function matchSample(slot, rec, pool, usedElsewhere) {
+  const f = refFeel();
+  const why = [];
+  const cautions = [];
+  const isDrumSlot = slot.type === "drums";
+  const bpm = effField(rec, "bpm");
+  const eff = effectiveBpm(rec);
+  const dist = Math.abs(Math.log(eff / targetBpm));
+  const tempo = Math.max(0, 1 - dist / Math.log(1.35));
+  const pct = Math.round((Math.exp(dist) - 1) * 100);
+  const relation = Math.abs(eff - bpm) > 0.01 ? (eff > bpm ? "half-time" : "double-time") : "";
+  if (pct <= 1) why.push({ w: 0.3 * tempo, t: relation ? `${relation}, same groove` : "same tempo" });
+  else if (pct <= 6) why.push({ w: 0.25 * tempo, t: `${relation ? relation + ", " : ""}nudged ${pct}%` });
+  if (pct > 12) cautions.push(`stretched ${pct}%`);
+
+  let key = null;
+  const pk = isManualKey() ? resolveProjectKey() : { root: reference.pc, mode: reference.mode };
+  const sk = parseKey(effField(rec, "key"));
+  const projName = pk ? keyToString(pk) : "";
+  const isRefKey = pk && pk.root === reference.pc && pk.mode === reference.mode;
+  if (!isDrumSlot && effField(rec, "type") !== "drums") {
+    if (!pk || !sk) key = 0.5;
+    else {
+      const sameKey = sk.root === pk.root && sk.mode === pk.mode;
+      const relRoot = pk.mode === "minor" ? (pk.root + 3) % 12 : (pk.root + 9) % 12;
+      const relative = sk.mode !== pk.mode && sk.root === relRoot;
+      if (sameKey) { key = 1; why.push({ w: 0.3, t: isRefKey ? `in ${projName} like the track` : `in ${projName}` }); }
+      else if (relative) { key = 0.95; why.push({ w: 0.28, t: isRefKey ? "same notes as the track" : `same notes as ${projName}` }); }
+      else if (slot.keyMatch) {
+        const st = semitonesToProjectKey(effField(rec, "key"), pk, slot.type === "bass");
+        key = Math.max(0, 1 - Math.abs(st) / 8);
+        if (Math.abs(st) <= 2) why.push({ w: 0.2, t: `small re-pitch into ${projName}` });
+        else cautions.push(`re-pitched ${fmtShift(st)}`);
+      } else if (camelotCompatible(projName, effField(rec, "key"))) { key = 0.75; why.push({ w: 0.2, t: "neighbour key on the wheel" }); }
+      else { key = 0.15; cautions.push(`may clash with ${projName}`); }
+    }
+  }
+
+  let role = 1;
+  const rf = rec.feel;
+  if (slot.type === "other") {
+    const t = effField(rec, "type");
+    role = { other: 0.85, keys: 0.6, drums: 0.4, bass: 0.25 }[t] || 0.5;
+    if (f && f.mostRoom && rf && rf.loudest === f.mostRoom) { role += 0.3; why.push({ w: 0.15, t: `fills the open space ${ROOM_WORDS[f.mostRoom]}` }); }
+  }
+  if (usedElsewhere) { role = 0; cautions.push(`already in ${usedElsewhere}`); }
+
+  let feel = 0.5;
+  if (f && rf) {
+    const brightP = percentileIn(pool.bright, Math.log(rf.centroid || 500));
+    const busyP = percentileIn(pool.busy, rf.busy);
+    const b = 1 - Math.abs(brightP - f.brightness.score);
+    const u = 1 - Math.abs(busyP - f.busyness.score);
+    const wB = { drums: 0.4, bass: 0.6, keys: 0.7 }[slot.type] ?? 0.5;
+    feel = wB * b + (1 - wB) * u;
+    if (b >= 0.75) why.push({ w: 0.25 * b * wB, t: `${f.brightness.label} like the track` });
+    else if (b < 0.35) cautions.push(brightP > f.brightness.score ? "brighter than the track" : "darker than the track");
+    if (u >= 0.75 && (slot.type === "drums" || slot.type === "bass")) why.push({ w: 0.25 * u * (1 - wB), t: `${f.busyness.label} like the track's groove` });
+    else if (u < 0.3 && slot.type === "drums") cautions.push(busyP > f.busyness.score ? "busier than the track" : "sparser than the track");
+  }
+
+  const W = key == null ? { tempo: 0.38, key: 0, role: 0.17, feel: 0.45 } : { tempo: 0.3, key: 0.3, role: 0.15, feel: 0.25 };
+  const total = W.tempo * tempo + W.key * (key || 0) + W.role * Math.min(1, role) + W.feel * feel;
+  why.sort((a, b) => b.w - a.w);
+  return { r: rec, score: Math.round(100 * total), why: why.slice(0, 2).map((x) => x.t), caution: cautions[0] || "" };
+}
+function rankForSlot(slot) {
+  const eligible = eligibleForSlot(slot);
+  const feels = eligible.map((r) => r.feel).filter(Boolean);
+  const pool = { bright: sortedPool(feels.map((x) => Math.log(x.centroid || 500))), busy: sortedPool(feels.map((x) => x.busy)) };
+  const used = new Map();
+  slotState.forEach((s) => { if (s !== slot && s.sampleId) used.set(s.sampleId, slotName(s)); });
+  return eligible.map((r) => matchSample(slot, r, pool, used.get(r.id)))
+    .sort((a, b) => b.score - a.score || a.r.relPath.localeCompare(b.r.relPath));
+}
+function matchFor(slot, rec) {
+  if (!listenOn() || !rec) return null;
+  return rankForSlot(slot).find((x) => x.r.id === rec.id) || null;
+}
+
+/* ---------- stems: tempo-matched, re-pitched, looped to whole bars ---------- */
+const stemCache = new Map();
+function renderSlotStem(slot, rec) {
+  const bpm = effectiveBpm(rec);
+  const semitones = slotShift(slot, rec);
+  const algorithm = effField(rec, "type") === "drums" ? "wsola" : "pv";
+  const cacheKey = `${rec.id}|${bpm}|${targetBpm}|${semitones}|${algorithm}`;
+  if (stemCache.has(cacheKey)) return { channels: stemCache.get(cacheKey), semitones };
+  const nativeSr = rec.buffer.sampleRate;
+  const alpha = bpm / targetBpm;
+  const outChannels = [];
+  for (let c = 0; c < rec.buffer.numberOfChannels; c++) {
+    const processed = SampleAnalysis.stretchAndShift(rec.buffer.getChannelData(c), nativeSr, alpha, semitones, resample, algorithm);
+    outChannels.push(resample(processed, nativeSr, EXPORT_SR));
+  }
+  stemCache.set(cacheKey, outChannels);
+  if (stemCache.size > 40) stemCache.delete(stemCache.keys().next().value);
+  return { channels: outChannels, semitones };
+}
+function loopToLength(channelArrays, sampleRate, targetSeconds) {
+  const targetLen = Math.round(targetSeconds * sampleRate);
+  const crossfadeLen = Math.min(Math.round(0.015 * sampleRate), Math.floor((channelArrays[0].length || 1) / 4));
+  const out = channelArrays.map(() => new Float32Array(targetLen));
+  for (let c = 0; c < channelArrays.length; c++) {
+    const src = channelArrays[c];
+    if (!src.length) continue;
+    let pos = 0;
+    while (pos < targetLen) {
+      const chunk = Math.min(src.length, targetLen - pos);
+      for (let i = 0; i < chunk; i++) {
+        let v = src[i];
+        if (pos > 0 && i < crossfadeLen) v *= i / crossfadeLen;
+        out[c][pos + i] += v;
+      }
+      pos += chunk;
+    }
+  }
+  return out;
+}
+function laneBars(rec) { return Math.min(16, naturalBars(rec.duration, effectiveBpm(rec))); }
+function laneSig(slot, rec) { return `${rec.id}|${slotShift(slot, rec)}|${effField(rec, "bpm")}|${targetBpm}`; }
+const loopCache = new Map();
+function loopedStem(slot, rec) {
+  const sig = laneSig(slot, rec);
+  if (loopCache.has(sig)) return loopCache.get(sig);
+  const { channels, semitones } = renderSlotStem(slot, rec);
+  const bars = laneBars(rec);
+  const out = { channels: loopToLength(channels, EXPORT_SR, (bars * 240) / targetBpm), bars, semitones, sig };
+  loopCache.set(sig, out);
+  if (loopCache.size > 32) loopCache.delete(loopCache.keys().next().value);
+  return out;
+}
+
+/* =========================================================================
+   Engine: one clock (t0) for everything. Every lane loops a whole number
+   of bars and is started at its place on that clock, so lanes of
+   different lengths, your track and anything swapped in later all stay
+   locked together. ON/OFF and solo only move a gain, at the next beat or
+   bar (or now), so nothing restarts. A reroll swaps in at the next bar.
+   ========================================================================= */
+const Engine = (() => {
+  const st = { ctx: null, playing: false, t0: 0, master: null, lanes: new Map(), ref: null, raf: 0 };
+  const beatSec = () => 60 / targetBpm;
+  const barSec = () => 240 / targetBpm;
+  const now = () => (st.ctx ? st.ctx.currentTime : 0);
+
+  function ensureMaster() {
+    const ctx = getCtx();
+    st.ctx = ctx;
+    if (st.master) return;
+    const g = ctx.createGain();
+    g.gain.value = settings.master / 100;
+    const comp = ctx.createDynamicsCompressor(); // a safety limiter so stacked parts don't clip
+    comp.threshold.value = -2; comp.knee.value = 2; comp.ratio.value = 20; comp.attack.value = 0.003; comp.release.value = 0.15;
+    g.connect(comp); comp.connect(ctx.destination);
+    st.master = { g, comp };
+  }
+  function anySolo() { return slotState.some((s) => s.solo && slotRec(s)); }
+  function audible(slot) { return slot.on && (!anySolo() || slot.solo); }
+  function boundary(kind) {
+    const t = now() + 0.03;
+    if (!st.playing || kind === "now") return t;
+    const g = kind === "bar" ? barSec() : beatSec();
+    return st.t0 + Math.max(0, Math.ceil((t - st.t0) / g - 1e-9)) * g;
+  }
+  function setAt(param, v, when) {
+    try { param.cancelScheduledValues(when); param.setTargetAtTime(v, when, 0.005); } catch (e) { param.value = v; }
+  }
+  function retire(lane, when) {
+    try { lane.mute.gain.cancelScheduledValues(when); lane.mute.gain.setTargetAtTime(0, when, 0.005); lane.src.stop(when + 0.1); }
+    catch (e) { try { lane.src.stop(); } catch (_) {} }
+  }
+  function phaseOffset(when, loopDur) { let off = (when - st.t0) % loopDur; if (off < 0) off += loopDur; return off; }
+
+  function startLane(slot, when) {
+    const rec = slotRec(slot);
+    if (!rec) return;
+    const ctx = st.ctx;
+    const stem = loopedStem(slot, rec);
+    const buf = ctx.createBuffer(stem.channels.length, stem.channels[0].length, EXPORT_SR);
+    for (let c = 0; c < stem.channels.length; c++) buf.copyToChannel(stem.channels[c], c);
+    const loopDur = stem.bars * barSec();
+    const src = ctx.createBufferSource();
+    src.buffer = buf; src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(loopDur, buf.duration);
+    const mute = ctx.createGain();
+    const vol = ctx.createGain(); vol.gain.value = slot.vol / 100;
+    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    src.connect(mute); mute.connect(vol);
+    if (pan) { pan.pan.value = slot.pan / 100; vol.connect(pan); pan.connect(st.master.g); } else vol.connect(st.master.g);
+    const target = audible(slot) ? 1 : 0;
+    mute.gain.setValueAtTime(0, Math.max(0, when - 0.01));
+    mute.gain.setTargetAtTime(target, when, 0.004);
+    src.start(when, phaseOffset(when, loopDur));
+    const old = st.lanes.get(slot.id);
+    if (old) retire(old, when);
+    st.lanes.set(slot.id, { src, mute, vol, pan, sig: stem.sig, loopDur, bars: stem.bars, startAt: when, target });
+  }
+
+  function refStartSec() {
+    const beat = 60 / reference.bpm;
+    let g = reference.profile.tempo.beatOffsetSec || 0;
+    while (g >= beat) g -= beat;
+    let t = Math.max(0, g) + (reference.startBar - 1) * 4 * beat + reference.nudgeBeats * beat;
+    while (t < 0) t += 4 * beat;
+    return Math.min(t, Math.max(0, reference.buffer.duration - 0.5));
+  }
+  function refLoopInfo() {
+    const start = refStartSec();
+    const bar = (4 * 60) / reference.bpm;
+    const avail = Math.max(1, Math.floor((reference.buffer.duration - start) / bar + 1e-6));
+    let bars = reference.loop === "song" ? avail : Math.min(parseInt(reference.loop, 10), avail);
+    const unit = Math.max(1, ...slotState.filter((s) => slotRec(s)).map((s) => laneBars(slotRec(s))));
+    if (bars >= unit) bars = Math.floor(bars / unit) * unit;
+    return { start, bars: Math.max(1, bars), sec: Math.max(1, bars) * bar, avail };
+  }
+  function refSig() { return [reference.name, reference.bpm, reference.startBar, reference.nudgeBeats, reference.loop].join("|"); }
+  function startRef(when) {
+    const ctx = st.ctx;
+    const L = refLoopInfo();
+    const src = ctx.createBufferSource();
+    src.buffer = reference.buffer; src.loop = true; src.loopStart = L.start; src.loopEnd = L.start + L.sec;
+    const mute = ctx.createGain();
+    const vol = ctx.createGain(); vol.gain.value = reference.vol / 100;
+    src.connect(mute); mute.connect(vol); vol.connect(st.master.g);
+    const target = reference.on ? 1 : 0;
+    mute.gain.setValueAtTime(0, Math.max(0, when - 0.01));
+    mute.gain.setTargetAtTime(target, when, 0.004);
+    src.start(when, L.start + phaseOffset(when, L.sec));
+    if (st.ref) retire(st.ref, when);
+    st.ref = { src, mute, vol, sig: refSig(), target, loopDur: L.sec };
+  }
+
+  async function play() {
+    const live = slotState.filter((s) => slotRec(s));
+    if (!live.length && !reference) { toast("Fill a slot first: add a folder, then press Reroll all."); return; }
+    ensureMaster();
+    if (st.ctx.state === "suspended") { try { await st.ctx.resume(); } catch (e) {} }
+    stopPreview();
+    st.playing = true;
+    renderTransport();
+    await nextFrame();
+    live.forEach((s) => loopedStem(s, slotRec(s))); // render first, so every part starts together
+    if (!st.playing) return;
+    st.t0 = now() + 0.1;
+    if (reference) startRef(st.t0);
+    live.forEach((s) => startLane(s, st.t0));
+    tick();
+  }
+  function stop() {
+    st.playing = false;
+    cancelAnimationFrame(st.raf);
+    st.lanes.forEach((l) => { try { l.src.stop(); } catch (e) {} });
+    st.lanes.clear();
+    if (st.ref) { try { st.ref.src.stop(); } catch (e) {} st.ref = null; }
+    slotState.forEach((s) => { s.pendingAt = 0; });
+    renderTransport();
+    renderSlots(true);
+  }
+  function toggle() { return st.playing ? stop() : play(); }
+
+  // Bring the running lanes in line with the slots. New or changed picks are
+  // rendered, then come in at the next bar (or straight away with "Now").
+  let syncTimer = 0;
+  function sync() {
+    if (!st.playing) return;
+    const keep = new Set();
+    const todo = [];
+    slotState.forEach((s) => {
+      const rec = slotRec(s);
+      if (!rec) return;
+      keep.add(s.id);
+      const lane = st.lanes.get(s.id);
+      if (!lane || lane.sig !== laneSig(s, rec)) todo.push(s);
+    });
+    const swapKind = settings.quantize === "now" ? "now" : "bar";
+    st.lanes.forEach((lane, id) => { if (!keep.has(id)) { retire(lane, boundary(swapKind)); st.lanes.delete(id); } });
+    if (reference && (!st.ref || st.ref.sig !== refSig())) startRef(boundary("bar"));
+    if (!reference && st.ref) { retire(st.ref, boundary("now")); st.ref = null; }
+    applyGains();
+    if (!todo.length) return;
+    todo.forEach((s) => { s.busy = true; });
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      todo.forEach((s) => { const rec = slotRec(s); if (rec) loopedStem(s, rec); });
+      if (!st.playing) { todo.forEach((s) => { s.busy = false; }); return; }
+      const when = boundary(swapKind);
+      todo.forEach((s) => {
+        s.busy = false;
+        const rec = slotRec(s);
+        const lane = st.lanes.get(s.id);
+        if (rec && (!lane || lane.sig !== laneSig(s, rec))) { startLane(s, when); markPending(s, when); }
+      });
+      renderSlots(true);
+    }, 20);
+  }
+  // ON/OFF and solo: schedule each changed gain on the chosen grid.
+  function applyGains(kind) {
+    if (!st.playing) return;
+    const when = boundary(kind || settings.quantize);
+    slotState.forEach((s) => {
+      const lane = st.lanes.get(s.id);
+      if (!lane) return;
+      const t = audible(s) ? 1 : 0;
+      if (t !== lane.target) { setAt(lane.mute.gain, t, when); lane.target = t; markPending(s, when); }
+    });
+    if (st.ref && reference) {
+      const t = reference.on ? 1 : 0;
+      if (t !== st.ref.target) { setAt(st.ref.mute.gain, t, when); st.ref.target = t; }
+    }
+  }
+  function setLevel(slot) {
+    const lane = st.lanes.get(slot.id);
+    if (!lane || !st.ctx) return;
+    setAt(lane.vol.gain, slot.vol / 100, now());
+    if (lane.pan) setAt(lane.pan.pan, slot.pan / 100, now());
+  }
+  function setRefLevel() { if (st.ref && st.ctx) setAt(st.ref.vol.gain, reference.vol / 100, now()); }
+  function setMaster() { if (st.master && st.ctx) setAt(st.master.g.gain, settings.master / 100, now()); }
+
+  // A tempo change keeps your place: same bar and beat, new speed.
+  async function retempo(oldBpm) {
+    if (!st.playing) return;
+    const live = slotState.filter((s) => slotRec(s));
+    live.forEach((s) => loopedStem(s, slotRec(s)));
+    const when = now() + 0.06;
+    const beats = (when - st.t0) / (60 / oldBpm);
+    st.t0 = when - beats * beatSec();
+    live.forEach((s) => startLane(s, when));
+    if (reference) startRef(when);
+  }
+
+  function markPending(slot, when) {
+    const wait = when - now();
+    if (wait < 0.06) return;
+    slot.pendingAt = when;
+    updateCardState(slot);
+    setTimeout(() => { if (slot.pendingAt === when) { slot.pendingAt = 0; updateCardState(slot); } }, wait * 1000 + 30);
+  }
+  function barAt(when) { return Math.floor((when - st.t0) / barSec() + 1e-6) + 1; }
+
+  function tick() {
+    cancelAnimationFrame(st.raf);
+    const step = () => {
+      if (!st.playing) return;
+      const t = now();
+      const pos = Math.max(0, t - st.t0);
+      const bar = Math.floor(pos / barSec()) + 1;
+      const beat = Math.floor((pos % barSec()) / beatSec()) + 1;
+      const pn = document.getElementById("posNum");
+      if (pn) pn.textContent = `${bar}.${beat}`;
+      document.querySelectorAll("#leds i").forEach((el, i) => { el.classList.toggle("lit", t >= st.t0 && i === beat - 1); el.classList.toggle("one", i === 0); });
+      st.lanes.forEach((lane, id) => {
+        const ph = document.getElementById(`ph-${id}`);
+        if (!ph) return;
+        if (t < lane.startAt) { ph.style.opacity = 0; return; }
+        ph.style.opacity = lane.target ? 0.9 : 0.35;
+        ph.style.left = `${(phaseOffset(t, lane.loopDur) / lane.loopDur) * 100}%`;
+      });
+      const rph = document.getElementById("ph-track");
+      if (rph && st.ref) { rph.style.opacity = st.ref.target ? 0.9 : 0.35; rph.style.left = `${(phaseOffset(t, st.ref.loopDur) / st.ref.loopDur) * 100}%`; }
+      st.raf = requestAnimationFrame(step);
+    };
+    st.raf = requestAnimationFrame(step);
+  }
+
+  return { play, stop, toggle, sync, applyGains, setLevel, setRefLevel, setMaster, retempo, audible, barAt, refLoopInfo,
+    isPlaying: () => st.playing, laneOf: (id) => st.lanes.get(id) };
+})();
+
+/* ---------- tempo ---------- */
+function setBpm(b, quiet) {
+  if (!isFinite(b)) return;
+  const old = targetBpm;
+  targetBpm = Math.round(Math.max(50, Math.min(200, b)) * 10) / 10;
+  tempoTouched = true;
+  document.getElementById("bpmInput").value = fmtBpm(targetBpm);
+  if (old !== targetBpm) {
+    Engine.retempo(old);
+    renderSlots();
+    if (!quiet && reference && Math.abs(targetBpm - reference.bpm) > 0.05) toast(`Your track reads ${fmtBpm(reference.bpm)} bpm, so it won't line up at ${fmtBpm(targetBpm)}.`);
+  }
+}
+const taps = [];
+function tap() {
+  const t = performance.now();
+  if (taps.length && t - taps[taps.length - 1] > 2000) taps.length = 0;
+  taps.push(t);
+  if (taps.length > 5) taps.shift();
+  const b = document.getElementById("tapBtn");
+  b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 90);
+  if (taps.length >= 3) {
+    const gaps = taps.slice(1).map((x, i) => x - taps[i]);
+    setBpm(60000 / (gaps.reduce((a, c) => a + c, 0) / gaps.length));
+  }
+}
+
+/* ---------- knobs ---------- */
+function knobSvg(value, min, max, bipolar) {
+  const a0 = -135, a1 = 135;
+  const frac = (value - min) / (max - min);
+  const ang = a0 + frac * (a1 - a0);
+  const pt = (deg, r) => { const rad = ((deg - 90) * Math.PI) / 180; return [19 + r * Math.cos(rad), 19 + r * Math.sin(rad)]; };
+  const arc = (from, to, r) => {
+    if (Math.abs(to - from) < 0.5) return "";
+    const [x0, y0] = pt(from, r), [x1, y1] = pt(to, r);
+    const large = Math.abs(to - from) > 180 ? 1 : 0;
+    return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} ${to > from ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  const startA = bipolar ? 0 : a0;
+  const [tx, ty] = pt(ang, 9);
+  const [tx2, ty2] = pt(ang, 4);
+  return `<svg class="knob" viewBox="0 0 38 38"><path class="track" d="${arc(a0, a1, 15)}"/>${arc(Math.min(startA, ang), Math.max(startA, ang), 15) ? `<path class="val" d="${arc(Math.min(startA, ang), Math.max(startA, ang), 15)}"/>` : ""}<circle class="cap" cx="19" cy="19" r="10.5"/><line class="tick" x1="${tx2.toFixed(2)}" y1="${ty2.toFixed(2)}" x2="${tx.toFixed(2)}" y2="${ty.toFixed(2)}"/></svg>`;
+}
+function fmtKnob(kind, v) {
+  if (kind === "pan") return v === 0 ? "C" : `${Math.abs(v)}${v < 0 ? "L" : "R"}`;
+  return `${v}%`;
+}
+// A knob: drag up/down (Shift for fine), wheel, double-click to reset.
+function mountKnob(el, opts) {
+  const draw = () => { el.innerHTML = `${knobSvg(opts.get(), opts.min, opts.max, opts.bipolar)}<span class="knob-label">${opts.label}</span><span class="knob-val">${fmtKnob(opts.kind, opts.get())}</span>`; };
+  const set = (v) => { v = Math.round(Math.max(opts.min, Math.min(opts.max, v))); if (v !== opts.get()) { opts.set(v); draw(); } };
+  draw();
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    let lastY = e.clientY;
+    const move = (ev) => { const dy = lastY - ev.clientY; lastY = ev.clientY; set(opts.get() + dy * ((opts.max - opts.min) / (ev.shiftKey ? 600 : 160))); };
+    const up = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); };
+    el.addEventListener("pointermove", move); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  });
+  el.addEventListener("wheel", (e) => { e.preventDefault(); set(opts.get() + (e.deltaY < 0 ? 1 : -1) * (opts.step || 2)); }, { passive: false });
+  el.addEventListener("dblclick", () => set(opts.def));
+  el.title = `${opts.label}: drag up or down, double-click to reset`;
+}
+
+/* ---------- waveforms ---------- */
+const peakCache = new Map();
+function peaksFor(rec, n) {
+  const key = `${rec.id}|${n}`;
+  if (peakCache.has(key)) return peakCache.get(key);
+  const data = rec.buffer.getChannelData(0);
+  const step = Math.max(1, Math.floor(data.length / n));
+  const out = new Float32Array(n);
+  let max = 1e-6;
+  for (let x = 0; x < n; x++) {
+    let p = 0;
+    for (let i = x * step, e = Math.min(data.length, (x + 1) * step); i < e; i += 2) { const v = Math.abs(data[i]); if (v > p) p = v; }
+    out[x] = p; if (p > max) max = p;
+  }
+  for (let x = 0; x < n; x++) out[x] /= max;
+  peakCache.set(key, out);
+  return out;
+}
+function drawWave(canvas, rec, color) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 220, h = canvas.clientHeight || 66;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const g = canvas.getContext("2d");
+  g.scale(dpr, dpr);
+  const n = Math.max(40, Math.floor(w / 2.5));
+  const pk = peaksFor(rec, n);
+  g.fillStyle = color;
+  const bw = w / n;
+  for (let i = 0; i < n; i++) {
+    const v = Math.max(0.04, pk[i]) * (h / 2 - 4);
+    g.fillRect(i * bw + 0.4, h / 2 - v, Math.max(1, bw - 1), v * 2);
+  }
+}
+function partColor(type) { return getComputedStyle(document.documentElement).getPropertyValue(`--c-${type}`).trim() || "#b59cf0"; }
+
+/* ---------- drag a slot's loop out as a WAV ---------- */
+function stemFileName(slot, rec) { return `${slugify(slotName(slot))}_${slugify(rec.name.replace(/\.[^.]+$/, ""))}_${fmtBpm(targetBpm)}bpm.wav`; }
+function prepareDrag(slot) {
+  const rec = slotRec(slot);
+  if (!rec) return null;
+  const sig = laneSig(slot, rec);
+  if (slot.drag && slot.drag.sig === sig) return slot.drag;
+  if (slot.drag) URL.revokeObjectURL(slot.drag.url);
+  const stem = loopedStem(slot, rec);
+  const url = URL.createObjectURL(encodeWav(stem.channels, EXPORT_SR, 24));
+  slot.drag = { sig, url, name: stemFileName(slot, rec) };
+  return slot.drag;
+}
+
+/* ---------- rendering the rack ---------- */
+function renderSlots(fromEngine) {
+  renderRack();
+  if (!fromEngine) Engine.sync();
+}
+function packList() { return Array.from(new Set(Array.from(samples.values()).filter((r) => !r.error).map(packOf))).sort(); }
+
+function cardHtml(slot, idx) {
+  const rec = slotRec(slot);
+  const m = rec ? matchFor(slot, rec) : null;
+  const shift = rec ? slotShift(slot, rec) : 0;
+  const lane = Engine.laneOf(slot.id);
+  const packs = packList();
+  const eligibleCount = samples.size ? eligibleForSlot(slot).length : 0;
+  const parts = Object.entries(PARTS).map(([t, l]) => `<option value="${t}" ${t === slot.type ? "selected" : ""}>${l}</option>`).join("");
+  const folderOpts = [`<option value="*">All folders</option>`].concat(packs.map((p) => `<option value="${escapeAttr(p)}" ${slot.folder === p ? "selected" : ""}>${escapeHtml(p)}</option>`)).join("");
+  const pickOpts = rec || eligibleCount ? (listenOn() ? rankForSlot(slot).slice(0, 60).map((x) => `<option value="${escapeAttr(x.r.id)}" ${x.r.id === slot.sampleId ? "selected" : ""}>${x.score} · ${escapeHtml(x.r.name)}</option>`)
+    : eligibleForSlot(slot).slice(0, 80).map((r) => `<option value="${escapeAttr(r.id)}" ${r.id === slot.sampleId ? "selected" : ""}>${escapeHtml(r.name)} (${fmtBpm(effField(r, "bpm"))})</option>`)).join("") : "";
+  const muted = !Engine.audible(slot);
+  const empty = !samples.size ? "Add a folder to fill this slot" : eligibleCount ? "Press Reroll to fill it" : `No ${slot.type === "other" ? "sounds" : PARTS[slot.type].toLowerCase()} near ${fmtBpm(targetBpm)} bpm${slot.folder !== "*" ? " in this folder" : ""}`;
+  return `
+  <div class="card part-${slot.type} ${slot.id === selectedId ? "selected" : ""} ${muted ? "muted" : ""} ${slot.pendingAt ? "pending" : ""}" data-slot="${slot.id}">
+    <div class="card-top">
+      <select class="part-sel" data-act="part" title="What this slot draws from">${parts}</select>
+      <span class="slot-num" title="Keyboard: ${idx + 1} toggles, Shift+${idx + 1} solos">${idx + 1}</span>
+      <span class="spacer"></span>
+      <button class="ic lock ${slot.locked ? "on" : ""}" data-act="lock" title="${slot.locked ? "Locked: Reroll all keeps this pick" : "Lock this pick"}">
+        <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/>${slot.locked ? '<path d="M8 11V7a4 4 0 0 1 8 0v4"/>' : '<path d="M8 11V7a4 4 0 0 1 7.5-2"/>'}</svg></button>
+      <button class="ic" data-act="remove" title="Remove this slot"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="modes">
+      <button class="on-btn ${slot.on ? "on" : ""}" data-act="on" title="Bring it in or out while it plays">${slot.on ? "ON" : "OFF"}</button>
+      <button class="mode ${slot.solo ? "on" : ""}" data-act="solo" title="Solo">S</button>
+      <button class="mode ${slot.keyMatch && slot.type !== "drums" ? "on" : ""}" data-act="key" ${slot.type === "drums" ? "disabled" : ""} title="Key match: re-pitch into the project key">♪ Key</button>
+      <span class="spacer"></span>
+      ${slot.pendingAt ? `<span class="pending-tag">bar ${Engine.barAt(slot.pendingAt)}</span>` : slot.busy ? `<span class="pending-tag">readying…</span>` : ""}
+    </div>
+    <div class="wave" data-act="on" title="Click to switch on or off">
+      ${rec ? `<canvas id="wv-${slot.id}"></canvas><div class="ph" id="ph-${slot.id}"></div><span class="bars-tag">${laneBars(rec)} bar${laneBars(rec) === 1 ? "" : "s"}</span>` : `<div class="empty">${escapeHtml(empty)}</div>`}
+    </div>
+    <div class="meta">
+      ${rec ? `<div class="s-name" title="${escapeAttr(rec.relPath)}">${m ? `<span class="match-badge" title="How well it fits your track, out of 100">${m.score}</span>` : ""}${escapeHtml(rec.name)}</div>
+        <div class="s-sub"><span>${fmtBpm(effField(rec, "bpm"))} bpm</span><span>${escapeHtml(effField(rec, "key"))}</span>${shift ? `<span class="shift-tag" title="Re-pitched into the project key">${fmtShift(shift)}</span>` : ""}</div>
+        ${m && (m.why.length || m.caution) ? `<div class="s-why">${[...m.why.map(escapeHtml), m.caution ? `<span class="caution">${escapeHtml(m.caution)}</span>` : ""].filter(Boolean).join(" · ")}</div>` : ""}`
+      : `<div class="s-sub">${eligibleCount ? `${eligibleCount} sound${eligibleCount === 1 ? "" : "s"} fit` : ""}</div>`}
+    </div>
+    <div class="ctrl-row">
+      <select class="folder-sel" data-act="folder" title="Only pick from this folder">${folderOpts}</select>
+      <div class="knob-wrap" data-knob="pan"></div>
+      <div class="knob-wrap" data-knob="vol"></div>
+    </div>
+    <div class="card-foot">
+      <button class="ic" data-act="back" title="Previous pick in this slot" ${slot.back.length ? "" : "disabled"}><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="reroll" data-act="reroll" ${samples.size ? "" : "disabled"} title="New pick for this slot">
+        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>Reroll</button>
+      <span class="ic pick-wrap" title="Choose a sound for this slot">☰<select class="pick-sel" data-act="pick">${pickOpts ? `<option value="">Choose…</option>${pickOpts}` : `<option value="">Nothing fits yet</option>`}</select></span>
+      <button class="ic drag" data-act="drag" draggable="${rec ? "true" : "false"}" ${rec ? "" : "disabled"} title="Drag into your DAW or onto a Maschine pad, or click to save the WAV"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></button>
+    </div>
+  </div>`;
+}
+
+function trackCardHtml() {
+  const r = reference;
+  const L = Engine.refLoopInfo();
+  const tempoOff = Math.abs(targetBpm - r.bpm) > 0.05;
+  const relPc = r.mode === "minor" ? (r.pc + 3) % 12 : (r.pc + 9) % 12;
+  const relMode = r.mode === "minor" ? "major" : "minor";
+  const f = r.profile.feel;
+  const loopOpts = [["4", "4 bars"], ["8", "8 bars"], ["16", "16 bars"], ["song", "whole song"]].map(([v, t]) => `<option value="${v}" ${r.loop === v ? "selected" : ""}>${t}</option>`).join("");
+  return `
+  <div class="card part-track ${r.on ? "" : "muted"}" data-track="1">
+    <div class="card-top"><span class="part-sel" style="cursor:default">Your track</span><span class="spacer"></span>
+      <button class="ic" data-tact="remove" title="Remove your track"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modes">
+      <button class="on-btn ${r.on ? "on" : ""}" data-tact="on">${r.on ? "ON" : "OFF"}</button>
+      <button class="mode ${settings.listen ? "on" : ""}" data-tact="listen" title="Rank picks against this track">Match</button>
+      <button class="mode" data-tact="half" title="Half the tempo">½</button>
+      <button class="mode" data-tact="double" title="Double the tempo">×2</button>
+    </div>
+    <div class="wave" data-tact="on"><canvas id="wv-track"></canvas><div class="ph" id="ph-track"></div><span class="bars-tag">${L.bars} of ${L.avail} bars</span></div>
+    <div class="meta">
+      <div class="s-name" title="${escapeAttr(r.name)}">${escapeHtml(r.name)}</div>
+      <div class="s-sub"><span>${fmtBpm(r.bpm)} bpm</span><span>${escapeHtml(sharpKeyName(r.pc, r.mode))} (${TrackReaderCore.camelot(r.pc, r.mode)})</span><span>${escapeHtml(f.brightness.label)}</span><span>${escapeHtml(f.busyness.label)}</span></div>
+      ${tempoOff ? `<div class="track-note warn">The rack is at ${fmtBpm(targetBpm)} bpm, so your track won't line up.</div>` : ""}
+    </div>
+    <div class="track-ctrls">
+      <label>From bar <input type="number" min="1" max="${L.avail}" value="${r.startBar}" data-tact="bar" /></label>
+      <label>Loop <select data-tact="loop">${loopOpts}</select></label>
+      <span>Line-up <button class="mode" data-tact="nudgeL" title="One beat earlier">◀</button> ${r.nudgeBeats > 0 ? "+" : ""}${r.nudgeBeats} <button class="mode" data-tact="nudgeR" title="One beat later">▶</button></span>
+      <button class="mode" data-tact="rel" title="Use the relative key">${escapeHtml(sharpKeyName(relPc, relMode))}</button>
+    </div>
+    <div class="ctrl-row"><span class="spacer"></span><div class="knob-wrap" data-tknob="vol"></div></div>
+  </div>`;
+}
+
+function renderRack() {
+  const host = document.getElementById("rack");
+  const cards = [];
+  if (reference) cards.push(trackCardHtml());
+  slotState.forEach((s, i) => cards.push(cardHtml(s, i)));
+  if (slotState.length < MAX_SLOTS) {
+    cards.push(`<div class="add-card"><div>Add a slot</div><div class="add-types">${Object.entries(PARTS).map(([t, l]) => `<button data-add="${t}">+ ${l}</button>`).join("")}</div></div>`);
+  }
+  host.innerHTML = cards.join("");
+  // wire slot cards
+  host.querySelectorAll(".card[data-slot]").forEach((el) => {
+    const slot = slotById(el.getAttribute("data-slot"));
+    const rec = slotRec(slot);
+    if (rec) { const cv = el.querySelector("canvas"); if (cv) drawWave(cv, rec, partColor(slot.type)); }
+    el.addEventListener("pointerdown", () => { if (selectedId !== slot.id) { selectedId = slot.id; host.querySelectorAll(".card.selected").forEach((c) => c.classList.remove("selected")); el.classList.add("selected"); } });
+    el.querySelectorAll("[data-act]").forEach((b) => {
+      const act = b.getAttribute("data-act");
+      if (act === "part") b.addEventListener("change", () => { slot.type = b.value; slot.keyMatch = slot.type === "bass" || slot.type === "keys"; slot.back = []; pickForSlot(slot, false); renderSlots(); });
+      else if (act === "folder") b.addEventListener("change", () => { slot.folder = b.value; renderSlots(); });
+      else if (act === "pick") b.addEventListener("change", () => { if (b.value) { pushUndo(); pushBack(slot, slot.sampleId); slot.sampleId = b.value; renderSlots(); } });
+      else if (act === "drag") {
+        b.addEventListener("pointerenter", () => { if (rec) setTimeout(() => prepareDrag(slot), 0); });
+        b.addEventListener("dragstart", (e) => {
+          const d = prepareDrag(slot);
+          if (!d) { e.preventDefault(); return; }
+          e.dataTransfer.effectAllowed = "copy";
+          e.dataTransfer.setData("DownloadURL", `audio/wav:${d.name}:${d.url}`);
+          e.dataTransfer.setData("text/uri-list", d.url);
+        });
+        b.addEventListener("click", () => { const d = prepareDrag(slot); if (d) downloadUrl(d.url, d.name); });
+      } else b.addEventListener("click", (e) => { e.stopPropagation(); slotAction(slot, act); });
+    });
+    mountKnob(el.querySelector('[data-knob="pan"]'), { label: "Pan", kind: "pan", min: -100, max: 100, def: 0, bipolar: true, step: 5, get: () => slot.pan, set: (v) => { slot.pan = v; Engine.setLevel(slot); } });
+    mountKnob(el.querySelector('[data-knob="vol"]'), { label: "Vol", kind: "vol", min: 0, max: 150, def: 80, step: 3, get: () => slot.vol, set: (v) => { slot.vol = v; Engine.setLevel(slot); } });
+  });
+  // your track
+  const tc = host.querySelector(".card[data-track]");
+  if (tc) wireTrackCard(tc);
+  host.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => {
+    const s = newSlot(b.getAttribute("data-add"));
+    slotState.push(s);
+    selectedId = s.id;
+    if (samples.size) pickForSlot(s, false);
+    renderSlots();
+  }));
+}
+// light refresh of one card's live state, without rebuilding the rack
+function updateCardState(slot) {
+  const el = document.querySelector(`.card[data-slot="${slot.id}"]`);
+  if (!el) return;
+  el.classList.toggle("muted", !Engine.audible(slot));
+  el.classList.toggle("pending", !!slot.pendingAt);
+  const on = el.querySelector(".on-btn");
+  if (on) { on.classList.toggle("on", slot.on); on.textContent = slot.on ? "ON" : "OFF"; }
+  const solo = el.querySelector('[data-act="solo"]');
+  if (solo) solo.classList.toggle("on", slot.solo);
+  const modes = el.querySelector(".modes");
+  let tag = modes.querySelector(".pending-tag");
+  const want = slot.pendingAt ? `bar ${Engine.barAt(slot.pendingAt)}` : "";
+  if (want && !tag) { tag = document.createElement("span"); tag.className = "pending-tag"; modes.appendChild(tag); }
+  if (tag) { if (want) tag.textContent = want; else if (!slot.busy) tag.remove(); }
+}
+function refreshAllCardStates() { slotState.forEach(updateCardState); }
+
+function slotAction(slot, act) {
+  if (act === "on") { slot.on = !slot.on; Engine.applyGains(); refreshAllCardStates(); }
+  else if (act === "solo") { slot.solo = !slot.solo; Engine.applyGains(); refreshAllCardStates(); }
+  else if (act === "lock") { slot.locked = !slot.locked; renderRack(); }
+  else if (act === "key") { slot.keyMatch = !slot.keyMatch; renderSlots(); }
+  else if (act === "reroll") rerollSlot(slot);
+  else if (act === "back") backSlot(slot);
+  else if (act === "remove") {
+    if (slotState.length <= 1) { toast("Keep at least one slot."); return; }
+    slotState = slotState.filter((s) => s !== slot);
+    if (selectedId === slot.id) selectedId = null;
+    renderSlots();
+  }
+}
+
+function wireTrackCard(el) {
+  const r = reference;
+  const cv = el.querySelector("canvas");
+  if (cv) drawWave(cv, { id: `ref|${r.name}`, buffer: r.buffer }, partColor("track"));
+  el.querySelectorAll("[data-tact]").forEach((b) => {
+    const act = b.getAttribute("data-tact");
+    if (act === "bar") b.addEventListener("change", () => { const v = parseInt(b.value, 10); r.startBar = Math.max(1, isNaN(v) ? 1 : v); renderSlots(); });
+    else if (act === "loop") b.addEventListener("change", () => { r.loop = b.value; renderSlots(); });
+    else b.addEventListener("click", () => {
+      if (act === "on") { r.on = !r.on; Engine.applyGains(); el.classList.toggle("muted", !r.on); const ob = el.querySelector(".on-btn"); ob.classList.toggle("on", r.on); ob.textContent = r.on ? "ON" : "OFF"; return; }
+      if (act === "listen") { settings.listen = !settings.listen; saveSettings(); }
+      if (act === "half") { r.bpm = Math.round(r.bpm * 5) / 10; applyReferenceToProject(); }
+      if (act === "double") { r.bpm = Math.round(r.bpm * 20) / 10; applyReferenceToProject(); }
+      if (act === "rel") { r.pc = r.mode === "minor" ? (r.pc + 3) % 12 : (r.pc + 9) % 12; r.mode = r.mode === "minor" ? "major" : "minor"; applyReferenceToProject(); }
+      if (act === "nudgeL") r.nudgeBeats--;
+      if (act === "nudgeR") r.nudgeBeats++;
+      if (act === "remove") {
+        if (r.keyWasSet && settings.key === r.keyWasSet) { settings.key = "auto"; document.getElementById("keySelect").value = "auto"; }
+        reference = null;
+        document.getElementById("refStatus").innerHTML = "";
+      }
+      renderSlots();
+    });
+  });
+  mountKnob(el.querySelector('[data-tknob="vol"]'), { label: "Vol", kind: "vol", min: 0, max: 150, def: 80, step: 3, get: () => r.vol, set: (v) => { r.vol = v; Engine.setRefLevel(); } });
+}
+
+async function loadReference(file) {
+  const host = document.getElementById("refStatus");
+  host.innerHTML = `<div class="ref-status">Reading tempo, key and feel of “${escapeHtml(file.name)}”…</div>`;
+  try {
+    const ab = await file.arrayBuffer();
+    const buffer = await getCtx().decodeAudioData(ab.slice(0));
+    await nextFrame();
+    const chans = [];
+    for (let c = 0; c < buffer.numberOfChannels; c++) chans.push(buffer.getChannelData(c));
+    const profile = TrackReaderCore.analyze(toAnalysisMono(chans, buffer.sampleRate, 480), FEEL_SR);
+    reference = { name: file.name, buffer, profile, bpm: profile.tempo.bpm, pc: profile.key.pc, mode: profile.key.mode, startBar: 1, nudgeBeats: 0, on: true, vol: 80, loop: "8", keyWasSet: null };
+    settings.listen = true;
+    applyReferenceToProject();
+    const notes = [];
+    if (profile.tempo.confidence < 0.33) notes.push("The tempo is a best guess. If it feels twice as fast or slow, use ½ or ×2 on its card.");
+    if (profile.key.confidence < 0.33 || (profile.key.relative && profile.key.relative.close)) notes.push("The key is close between this and its relative key. They share the same notes, so picks work either way.");
+    host.innerHTML = `<div class="ref-status">Read ${escapeHtml(file.name)}: ${fmtBpm(reference.bpm)} bpm, ${escapeHtml(sharpKeyName(reference.pc, reference.mode))}. It's the first card in the rack.${notes.map((n) => `<br>${escapeHtml(n)}`).join("")}</div>`;
+    if (samples.size && !slotState.some((s) => s.locked)) rerollAll(false); else renderSlots();
+  } catch (err) {
+    console.error(err);
+    host.innerHTML = `<div class="ref-status err">Couldn't read that file. Try exporting the bounce as a WAV.</div>`;
+  }
+}
+function applyReferenceToProject() {
+  if (!reference) return;
+  setBpm(reference.bpm, true);
+  settings.key = sharpKeyName(reference.pc, reference.mode);
+  reference.keyWasSet = settings.key;
+  document.getElementById("keySelect").value = settings.key;
+}
+
+/* ---------- transport UI ---------- */
+function renderTransport() {
+  document.getElementById("playBtn").classList.toggle("on", Engine.isPlaying());
+  if (!Engine.isPlaying()) {
+    document.getElementById("posNum").textContent = "1.1";
+    document.querySelectorAll("#leds i").forEach((el) => el.classList.remove("lit"));
+  }
+  document.querySelectorAll("#quantSeg button").forEach((b) => b.classList.toggle("on", b.getAttribute("data-q") === settings.quantize));
+}
+
+/* ---------- saved sets ---------- */
+const SETS_KEY = "crate-alchemist-sets";
+function readSets() { try { return JSON.parse(localStorage.getItem(SETS_KEY) || "[]"); } catch (e) { return []; } }
+function writeSets(list) { try { localStorage.setItem(SETS_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } }
+function saveSet() {
+  if (!slotState.some((s) => slotRec(s))) { toast("Fill a slot before saving a set."); return; }
+  const list = readSets();
+  const def = `Set ${list.length + 1} · ${fmtBpm(targetBpm)} bpm`;
+  const name = window.prompt("Name this set", def);
+  if (name === null) return;
+  list.unshift({
+    name: name.trim() || def, ts: Date.now(), bpm: targetBpm, key: settings.key,
+    slots: slotState.map((s) => { const r = slotRec(s); return { type: s.type, sampleId: s.sampleId, relPath: r ? r.relPath : null, locked: s.locked, on: s.on, vol: s.vol, pan: s.pan, keyMatch: s.keyMatch, folder: s.folder }; }),
+  });
+  if (writeSets(list.slice(0, 60))) toast(`Saved “${name.trim() || def}”.`); else toast("This browser wouldn't save it.");
+  renderSetsMenu();
+}
+function loadSet(i) {
+  const set = readSets()[i];
+  if (!set) return;
+  const byPath = new Map(Array.from(samples.values()).filter((r) => !r.error).map((r) => [r.relPath, r.id]));
+  let missing = 0;
+  pushUndo();
+  slotState = set.slots.slice(0, MAX_SLOTS).map((x) => {
+    const id = x.sampleId && samples.get(x.sampleId) ? x.sampleId : (x.relPath && byPath.get(x.relPath)) || null;
+    if ((x.sampleId || x.relPath) && !id) missing++;
+    return newSlot(x.type, { sampleId: id, locked: !!x.locked, on: x.on !== false, vol: x.vol ?? 80, pan: x.pan ?? 0, keyMatch: !!x.keyMatch, folder: x.folder || "*" });
+  });
+  settings.key = set.key || "auto";
+  document.getElementById("keySelect").value = settings.key;
+  setBpm(set.bpm, true);
+  renderSlots();
+  document.getElementById("setsMenu").classList.remove("open");
+  toast(missing ? `Loaded “${set.name}”. ${missing} sound${missing === 1 ? " isn't" : "s aren't"} loaded right now; load its pack and open the set again.` : `Loaded “${set.name}”.`);
+}
+function renderSetsMenu() {
+  const menu = document.getElementById("setsMenu");
+  const list = readSets();
+  menu.innerHTML = list.length ? list.map((s, i) => `<div class="menu-item"><span class="mi-name" data-load="${i}" title="Load this set">${escapeHtml(s.name)}</span><span class="mi-sub">${s.slots.length} slots</span><button class="ic" data-del="${i}" title="Delete this set">✕</button></div>`).join("")
+    : `<div class="menu-empty">No saved sets yet. Press Save set to keep the combo you're hearing.</div>`;
+  menu.querySelectorAll("[data-load]").forEach((b) => b.addEventListener("click", () => loadSet(+b.getAttribute("data-load"))));
+  menu.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const l = readSets(); const s = l[+b.getAttribute("data-del")];
+    if (s && confirm(`Delete the set “${s.name}”?`)) { l.splice(+b.getAttribute("data-del"), 1); writeSets(l); renderSetsMenu(); }
+  }));
+}
+
+/* ---------- export ---------- */
+function exportBars(list) { return Math.max(4, ...list.map((s) => laneBars(slotRec(s)))); }
+// Renders the slots through the same gains and pans you hear, offline.
+async function renderMix(list, bars) {
+  const sec = (bars * 240) / targetBpm;
+  const len = Math.round(sec * EXPORT_SR);
+  const ctx = new OfflineAudioContext(2, len, EXPORT_SR);
+  list.forEach((s) => {
+    const stem = loopedStem(s, slotRec(s));
+    const buf = ctx.createBuffer(stem.channels.length, stem.channels[0].length, EXPORT_SR);
+    stem.channels.forEach((ch, c) => buf.copyToChannel(ch, c));
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true; src.loopEnd = Math.min(buf.duration, (stem.bars * 240) / targetBpm);
+    const g = ctx.createGain(); g.gain.value = s.vol / 100;
+    const p = ctx.createStereoPanner(); p.pan.value = s.pan / 100;
+    src.connect(g); g.connect(p); p.connect(ctx.destination);
+    src.start(0);
+  });
+  const out = await ctx.startRendering();
+  const ch = [out.getChannelData(0), out.getChannelData(1)];
+  let peak = 0;
+  ch.forEach((c) => { for (let i = 0; i < c.length; i++) { const v = Math.abs(c[i]); if (v > peak) peak = v; } });
+  if (peak > 0.891) ch.forEach((c) => { const k = 0.891 / peak; for (let i = 0; i < c.length; i++) c[i] *= k; });
+  return ch;
+}
+async function exportMix() {
+  const list = slotState.filter((s) => slotRec(s) && Engine.audible(s));
+  if (!list.length) { toast("Switch at least one filled slot ON first."); return; }
+  toast("Rendering the mix…");
+  await nextFrame();
+  const bars = exportBars(list);
+  const ch = await renderMix(list, bars);
+  downloadBlob(encodeWav(ch, EXPORT_SR, 24), `crate-alchemist_mix_${fmtBpm(targetBpm)}bpm_${bars}bars.wav`);
+}
+async function exportStems() {
+  const all = slotState.filter((s) => slotRec(s));
+  if (!all.length) { toast("Fill a slot first."); return; }
+  toast("Building the zip…");
+  await nextFrame();
+  const bars = exportBars(all);
+  const sec = (bars * 240) / targetBpm;
+  const enc = new TextEncoder();
+  const audibleList = all.filter((s) => Engine.audible(s));
+  const files = [{ name: "readme.txt", data: enc.encode(buildReadme(all, bars)) }];
+  if (audibleList.length) files.push({ name: "mixdown.wav", data: encodeWavBytes(await renderMix(audibleList, bars), EXPORT_SR, 24) });
+  all.forEach((s, i) => {
+    const stem = loopedStem(s, slotRec(s));
+    files.push({ name: `stems/${String(i + 1).padStart(2, "0")}_${stemFileName(s, slotRec(s))}`, data: encodeWavBytes(loopToLength(stem.channels, EXPORT_SR, sec), EXPORT_SR, 24) });
+  });
+  downloadBlob(new Blob([buildZip(files)], { type: "application/zip" }), `crate-alchemist_${fmtBpm(targetBpm)}bpm_${bars}bars.zip`);
+}
+function buildReadme(all, bars) {
+  const pk = resolveProjectKey();
+  return [
+    "Crate Alchemist rack export", "===========================", "",
+    `Tempo: ${fmtBpm(targetBpm)} bpm`, `Length: ${bars} bars`, `Project key: ${pk ? keyToString(pk) : "not set"}`, "Format: 44.1kHz / 24-bit WAV",
+    ...(reference ? [`Matched to: ${reference.name} (read as ${fmtBpm(reference.bpm)} bpm, ${sharpKeyName(reference.pc, reference.mode)})`] : []),
+    "", "Slots:",
+    ...all.map((s, i) => { const r = slotRec(s); const sh = slotShift(s, r); return `  ${i + 1}. ${slotName(s)}: ${r.name}${sh ? ` (was ${effField(r, "key")}, re-pitched ${fmtShift(sh)})` : ""}${Engine.audible(s) ? "" : " [off in the mix]"}`; }),
+    "", "The stems are at full level. mixdown.wav uses the ON/OFF, volume and pan you set.",
+    "In Maschine: Browser > Files, add this folder as a location, then drag any WAV onto a pad.",
+  ].join("\n");
+}
+function downloadUrl(url, filename) {
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast(`Saved ${filename}`);
+}
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  downloadUrl(url, filename);
+  setTimeout(() => URL.revokeObjectURL(url), 8000);
+}
+
+/* ---------- library (crates) ---------- */
+let filterState = { search: "", type: "all", sortBy: "relPath", sortDir: "asc" };
+let searchHits = new Map();
+function getFilteredSorted() {
+  let list = Array.from(samples.values()).filter((r) => !r.error);
+  if (filterState.type !== "all") list = list.filter((r) => effField(r, "type") === filterState.type);
+  searchHits = new Map();
+  const pq = parseQuery(filterState.search);
+  const read = document.getElementById("searchRead");
+  if (pq.any) {
+    const pct = feelPercentiles(Array.from(samples.values()).filter((r) => !r.error));
+    const scored = [];
+    list.forEach((r) => { const s = searchScore(r, pq, pct); if (s) { scored.push({ r, s: s.score }); searchHits.set(r.id, s.hits); } });
+    scored.sort((a, b) => b.s - a.s || a.r.relPath.localeCompare(b.r.relPath));
+    if (read) read.textContent = `Looking for: ${describeQuery(pq) || filterState.search} — ${scored.length} match${scored.length === 1 ? "" : "es"}, best first.`;
+    if (!filterState.sortTouched) return scored.map((x) => x.r);
+    list = scored.map((x) => x.r);
+  } else if (read) read.textContent = "";
+  const val = (r) => filterState.sortBy === "bpm" ? effField(r, "bpm") : filterState.sortBy === "key" ? effField(r, "key") : filterState.sortBy === "type" ? effField(r, "type") : filterState.sortBy === "duration" ? r.duration : r.relPath;
+  list.sort((a, b) => {
+    let av = val(a), bv = val(b);
+    if (typeof av === "string") { av = av.toLowerCase(); bv = bv.toLowerCase(); }
+    return av < bv ? (filterState.sortDir === "asc" ? -1 : 1) : av > bv ? (filterState.sortDir === "asc" ? 1 : -1) : 0;
+  });
+  return list;
+}
+function drawSpark(canvas, rec) {
+  const g = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  const pk = peaksFor(rec, w);
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = "#5fd4c0";
+  for (let x = 0; x < w; x++) { const v = Math.max(0.5, pk[x] * (h / 2 - 1)); g.fillRect(x, h / 2 - v, 1, v * 2); }
+}
+function renderLibrary() {
+  const host = document.getElementById("libraryHost");
+  const all = Array.from(samples.values()).filter((r) => !r.error);
+  document.getElementById("libCount").textContent = `${all.length} sample${all.length === 1 ? "" : "s"}`;
+  if (!all.length) {
+    document.getElementById("searchRead").textContent = "";
+    host.innerHTML = `<div class="empty-state">No samples loaded yet. Add a folder above: tempo, key and part are read automatically, and you can fix any of them here by clicking the value.</div>`;
+    return;
+  }
+  const list = getFilteredSorted();
+  if (!list.length && filterState.search) { host.innerHTML = `<div class="empty-state">Nothing in your crates matches that yet. Try fewer words, or a part (drums, bass, keys) plus a tone (warm, bright).</div>`; return; }
+  const shown = list.slice(0, 400);
+  host.innerHTML = `<div class="lib-table-scroll"><table class="lib"><thead><tr><th></th><th data-sort="relPath">Sample</th><th data-sort="type">Part</th><th data-sort="bpm">BPM</th><th data-sort="key">Key</th><th data-sort="duration">Len</th><th>Wave</th></tr></thead>
+    <tbody>${shown.map(rowHtml).join("")}</tbody></table></div>${list.length > shown.length ? `<div class="hint" style="margin-top:6px;">Showing the first ${shown.length} of ${list.length}. Search to narrow it down.</div>` : ""}`;
+  host.querySelectorAll("thead th[data-sort]").forEach((th) => th.addEventListener("click", () => {
+    const key = th.getAttribute("data-sort");
+    filterState.sortTouched = true;
+    if (filterState.sortBy === key) filterState.sortDir = filterState.sortDir === "asc" ? "desc" : "asc"; else { filterState.sortBy = key; filterState.sortDir = "asc"; }
+    renderLibrary();
+  }));
+  const trs = host.querySelectorAll("table.lib tbody tr");
+  shown.forEach((r, i) => {
+    const tr = trs[i];
+    if (!tr) return;
+    const cv = tr.querySelector("canvas"); if (cv) drawSpark(cv, r);
+    tr.querySelector(".type-badge").addEventListener("click", () => cycleType(r));
+    const bpmCell = tr.querySelector(".bpm-edit"); bpmCell.addEventListener("click", () => editField(r, "bpm", bpmCell));
+    const keyCell = tr.querySelector(".key-edit"); keyCell.addEventListener("click", () => editField(r, "key", keyCell));
+    const pv = tr.querySelector(".pv"); pv.addEventListener("click", () => togglePreview(r, pv));
+    tr.querySelector(".use-btn").addEventListener("click", () => useInSlot(r));
+  });
+  if (currentPreview.btn && !document.body.contains(currentPreview.btn)) currentPreview.btn = null;
+}
+function rowHtml(r) {
+  const type = effField(r, "type"), bpm = effField(r, "bpm"), key = effField(r, "key");
+  const c = r.corrected || {};
+  const hits = searchHits.get(r.id);
+  return `<tr>
+    <td><div class="row-btns"><button class="preview-btn pv" title="Preview">▶</button><button class="preview-btn use-btn" title="Put in the selected slot">+</button></div></td>
+    <td><div class="fname" title="${escapeAttr(r.relPath)}">${escapeHtml(r.name)}</div><span class="fpath">${escapeHtml(r.relPath.replace(/\/[^/]*$/, "") || "—")}</span>${hits && hits.length ? `<span class="row-why">${escapeHtml(hits.slice(0, 3).join(" · "))}</span>` : ""}</td>
+    <td><span class="type-badge ${type}" title="Click to correct">${type}${c.type != null ? "*" : ""}</span></td>
+    <td class="cell-num cell-editable bpm-edit ${r.bpmConf < 0.001 ? "conf-low" : ""}">${bpm}${c.bpm != null ? '<span class="corrected-dot"></span>' : ""}</td>
+    <td class="cell-num cell-editable key-edit">${escapeHtml(key)}${c.key != null ? '<span class="corrected-dot"></span>' : ""}</td>
+    <td class="cell-num">${fmtDuration(r.duration)}</td>
+    <td><canvas class="spark" width="110" height="24"></canvas></td>
+  </tr>`;
+}
+const TYPES = ["drums", "bass", "keys", "other"];
+function afterCorrection() { loopCache.clear(); renderLibrary(); renderSlots(); }
+function cycleType(r) {
+  const next = TYPES[(TYPES.indexOf(effField(r, "type")) + 1) % TYPES.length];
+  r.corrected = r.corrected || {}; r.corrected.type = next;
+  saveCorrection(r.id, r.corrected);
+  afterCorrection();
+}
+function editField(r, field, cellEl) {
+  const input = document.createElement("input");
+  input.className = "edit-input"; input.value = effField(r, field);
+  cellEl.innerHTML = ""; cellEl.appendChild(input); input.focus(); input.select();
+  let done = false;
+  function commit() {
+    if (done) return; done = true;
+    const val = input.value.trim();
+    if (field === "bpm") { const n = parseFloat(val); if (!isNaN(n) && n > 0) { r.corrected = r.corrected || {}; r.corrected.bpm = n; } }
+    else if (val) { r.corrected = r.corrected || {}; r.corrected.key = val; }
+    saveCorrection(r.id, r.corrected);
+    afterCorrection();
+  }
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") commit(); if (e.key === "Escape") { done = true; renderLibrary(); } });
+  input.addEventListener("blur", commit);
+}
+let currentPreview = { source: null, id: null, btn: null };
+function stopPreview() {
+  if (currentPreview.source) { try { currentPreview.source.stop(); } catch (e) {} }
+  if (currentPreview.btn) { currentPreview.btn.textContent = "▶"; currentPreview.btn.classList.remove("playing"); }
+  currentPreview = { source: null, id: null, btn: null };
+}
+function togglePreview(rec, btn) {
+  const was = currentPreview.id === rec.id;
+  stopPreview();
+  if (was) return;
+  const ctx = getCtx();
+  if (ctx.state === "suspended") ctx.resume();
+  const src = ctx.createBufferSource();
+  src.buffer = rec.buffer; src.connect(ctx.destination);
+  src.onended = () => { if (currentPreview.id === rec.id) stopPreview(); };
+  src.start();
+  currentPreview = { source: src, id: rec.id, btn };
+  btn.textContent = "■"; btn.classList.add("playing");
+}
+function useInSlot(rec) {
+  const type = effField(rec, "type");
+  let slot = slotById(selectedId);
+  if (!slot) slot = slotState.find((s) => s.type === type && !s.locked) || slotState.find((s) => s.type === "other" && !s.locked);
+  if (!slot && slotState.length < MAX_SLOTS) { slot = newSlot(type); slotState.push(slot); }
+  if (!slot) { toast("Select a slot first (click its card)."); return; }
+  pushUndo();
+  pushBack(slot, slot.sampleId);
+  slot.sampleId = rec.id;
+  selectedId = slot.id;
+  renderSlots();
+  toast(`Put ${rec.name} in ${slotName(slot)}.`);
+}
+async function renderIndexRow() {
+  const host = document.getElementById("indexRow");
+  if (!host) return;
+  const all = await AnalysisIndex.all();
+  const where = AnalysisIndex.isPersistent() ? "saved in this browser" : "kept for this session (this browser won't store it, so save the index file to keep it)";
+  host.innerHTML = `<span>Analysis for <b>${all.size}</b> sample${all.size === 1 ? "" : "s"} ${where}. The plugin reads the index file.</span>
+    <button class="btn small ghost" id="idxSave">Save index file</button>
+    <button class="btn small ghost" id="idxLoad">Load index file</button>
+    <button class="btn small ghost" id="idxForget">Forget saved analysis</button>
+    <input type="file" id="idxInput" accept=".json,application/json" />`;
+  document.getElementById("idxSave").addEventListener("click", async () => {
+    const entries = Array.from((await AnalysisIndex.all()).entries());
+    downloadBlob(new Blob([JSON.stringify({ kind: "crate-alchemist-index", version: ANALYSIS_VERSION, entries })], { type: "application/json" }), "crate-alchemist-index.json");
+  });
+  document.getElementById("idxLoad").addEventListener("click", () => document.getElementById("idxInput").click());
+  document.getElementById("idxInput").addEventListener("change", async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.kind !== "crate-alchemist-index" || !Array.isArray(data.entries)) throw new Error("not an index file");
+      const n = await AnalysisIndex.importEntries(data.entries);
+      toast(`Loaded analysis for ${n} sample${n === 1 ? "" : "s"}. Add the folder to use it.`);
+    } catch (err) { toast("That isn't a Crate Alchemist index file."); }
+    renderIndexRow();
+  });
+  document.getElementById("idxForget").addEventListener("click", async () => {
+    if (!window.confirm("Forget the saved analysis and corrections? Your sample files aren't touched; the next scan just analyzes them again.")) return;
+    await AnalysisIndex.clear();
+    correctionsCache.clear();
+    toast("Saved analysis cleared.");
+    renderIndexRow();
+  });
+}
+
+// First sounds in: fill the empty rack straight away, like dealing a hand.
+function onLibraryGrew() {
+  if (samples.size && !slotState.some((s) => s.sampleId)) {
+    rerollAll(false);
+    if (slotState.some((s) => s.sampleId)) toast("Dealt a starting combo. Press Space to play, then switch slots on and off as it runs.");
+  }
+}
+
+/* ---------- wiring ---------- */
+(function wire() {
+  const $ = (id) => document.getElementById(id);
+  // key list
+  const keySel = $("keySelect");
+  for (const mode of ["minor", "major"]) for (const n of SampleAnalysis.NOTE_NAMES) { const o = document.createElement("option"); o.value = `${n} ${mode}`; o.textContent = `${n} ${mode}`; keySel.appendChild(o); }
+  keySel.value = settings.key;
+  keySel.addEventListener("change", () => { settings.key = keySel.value; saveSettings(); renderSlots(); });
+  $("playBtn").addEventListener("click", () => Engine.toggle());
+  const bpmIn = $("bpmInput");
+  bpmIn.addEventListener("change", () => setBpm(parseFloat(bpmIn.value)));
+  bpmIn.addEventListener("keydown", (e) => { if (e.key === "Enter") bpmIn.blur(); });
+  $("bpmDown").addEventListener("click", (e) => setBpm(targetBpm - (e.shiftKey ? 0.1 : 1)));
+  $("bpmUp").addEventListener("click", (e) => setBpm(targetBpm + (e.shiftKey ? 0.1 : 1)));
+  $("tapBtn").addEventListener("click", tap);
+  const vr = $("variety");
+  vr.value = settings.variety; $("varietyVal").textContent = settings.variety;
+  vr.addEventListener("input", () => { settings.variety = +vr.value; $("varietyVal").textContent = vr.value; saveSettings(); });
+  $("quantSeg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; settings.quantize = b.getAttribute("data-q"); saveSettings(); renderTransport(); });
+  mountKnob($("masterKnob"), { label: "Master", kind: "vol", min: 0, max: 120, def: 85, step: 3, get: () => settings.master, set: (v) => { settings.master = v; Engine.setMaster(); saveSettings(); } });
+  $("saveSetBtn").addEventListener("click", saveSet);
+  $("setsBtn").addEventListener("click", (e) => { e.stopPropagation(); renderSetsMenu(); $("setsMenu").classList.toggle("open"); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".menu-anchor")) $("setsMenu").classList.remove("open"); });
+  $("exportMixBtn").addEventListener("click", exportMix);
+  $("stemsBtn").addEventListener("click", exportStems);
+  $("rerollAllBtn").addEventListener("click", () => rerollAll(true));
+  $("undoBtn").addEventListener("click", undo);
+  // sources
+  $("pickFolderBtn").addEventListener("click", () => (Packs.supported ? Packs.add() : $("folderInput").click()));
+  $("pickFilesBtn").addEventListener("click", () => $("filesInput").click());
+  $("folderInput").addEventListener("change", (e) => handleFiles(e.target.files));
+  $("filesInput").addEventListener("change", (e) => handleFiles(e.target.files));
+  const box = $("listenBox"), refIn = $("refInput");
+  $("refPickBtn").addEventListener("click", () => refIn.click());
+  refIn.addEventListener("change", (e) => { const f = e.target.files && e.target.files[0]; if (f) loadReference(f); refIn.value = ""; });
+  box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("drag"); });
+  box.addEventListener("dragleave", () => box.classList.remove("drag"));
+  box.addEventListener("drop", (e) => { e.preventDefault(); box.classList.remove("drag"); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadReference(f); });
+  // crates
+  const crates = $("crates");
+  const setCrates = () => { crates.classList.toggle("closed", !settings.cratesOpen); $("cratesToggle").textContent = settings.cratesOpen ? "Hide" : "Show"; };
+  setCrates();
+  $("cratesToggle").addEventListener("click", () => { settings.cratesOpen = !settings.cratesOpen; saveSettings(); setCrates(); });
+  let searchTimer = null;
+  $("searchInput").addEventListener("input", (e) => { filterState.search = e.target.value; filterState.sortTouched = false; clearTimeout(searchTimer); searchTimer = setTimeout(renderLibrary, samples.size > 300 ? 180 : 0); });
+  $("typeChips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip"); if (!chip) return;
+    document.querySelectorAll("#typeChips .chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active"); filterState.type = chip.getAttribute("data-type"); renderLibrary();
+  });
+  // keyboard
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (/INPUT|SELECT|TEXTAREA/.test(tag) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === "Space") { e.preventDefault(); Engine.toggle(); return; }
+    const n = /^Digit([1-8])$/.exec(e.code);
+    if (n) { const s = slotState[+n[1] - 1]; if (s) slotAction(s, e.shiftKey ? "solo" : "on"); return; }
+    if (e.key === "r" || e.key === "R") rerollAll(true);
+    if (e.key === "z" || e.key === "Z") undo();
+  });
+  window.addEventListener("resize", () => { clearTimeout(wire._rt); wire._rt = setTimeout(() => renderRack(), 150); });
+  if (!("webkitdirectory" in document.createElement("input")) && !Packs.supported) $("topHint").innerHTML = "This browser can't read folders. Use <b>Add files</b> to pick several samples at once, or open this page in Chrome or Edge.";
+  setBpm(120, true); tempoTouched = false;
+  renderTransport();
+  renderSlots();
+  renderLibrary();
+  renderIndexRow();
+  Packs.init();
+})();
+
+</script>
+</body>
+</html>
