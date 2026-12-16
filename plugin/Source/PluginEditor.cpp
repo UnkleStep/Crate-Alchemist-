@@ -1,27 +1,100 @@
 #include "PluginEditor.h"
 
+#include <cmath>
+
 namespace
 {
-const juce::Colour bg { 0xff15161a }, panel { 0xff1f2127 }, text { 0xffe8e6e1 }, dim { 0xff9a9890 }, accent { 0xffe0a84a };
+const juce::Colour bg { 0xff14110d }, panel { 0xff221d16 }, panelHi { 0xff2b251c }, border { 0xff3d3323 },
+    text { 0xfff3ede1 }, dim { 0xffb5a98c }, faint { 0xff7d7460 }, accent { 0xffe8a33d }, teal { 0xff5fd4c0 };
 
-juce::String pickText (const crate::Match& m, int shift)
+juce::Colour partColour (const std::string& type)
+{
+    if (type == "drums") return juce::Colour (0xffe8a33d);
+    if (type == "bass")  return juce::Colour (0xff5fd4c0);
+    if (type == "keys")  return juce::Colour (0xffef8a72);
+    return juce::Colour (0xffb59cf0);
+}
+
+juce::String pickText (const crate::Match& m)
 {
     juce::String s = juce::String (m.score) + "  " + juce::String (m.sample->name);
-    if (shift != 0)
-        s << "  (" << crate::fmtShift (shift) << ")";
     if (! m.caution.empty())
         s << "  *";
     return s;
 }
 } // namespace
 
+// ---------------------------------------------------------------- look
+
+CrateEditor::Look::Look()
+{
+    setColour (juce::ComboBox::backgroundColourId, juce::Colour (0xff1b1712));
+    setColour (juce::ComboBox::outlineColourId, border);
+    setColour (juce::ComboBox::textColourId, text);
+    setColour (juce::ComboBox::arrowColourId, dim);
+    setColour (juce::PopupMenu::backgroundColourId, panelHi);
+    setColour (juce::PopupMenu::highlightedBackgroundColourId, accent.withAlpha (0.3f));
+    setColour (juce::TextButton::buttonColourId, juce::Colour (0xff1b1712));
+    setColour (juce::TextButton::buttonOnColourId, accent);
+    setColour (juce::TextButton::textColourOffId, dim);
+    setColour (juce::TextButton::textColourOnId, juce::Colour (0xff16120c));
+    setColour (juce::ToggleButton::textColourId, text);
+    setColour (juce::ToggleButton::tickColourId, accent);
+    setColour (juce::Label::textColourId, dim);
+}
+
+void CrateEditor::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float start, float end, juce::Slider& s)
+{
+    const auto r = juce::Rectangle<int> (x, y, w, h).toFloat().reduced (3.0f);
+    const float radius = juce::jmin (r.getWidth(), r.getHeight()) * 0.5f;
+    const auto c = r.getCentre();
+    const float ang = start + pos * (end - start);
+    const bool bipolar = s.getMinimum() < 0.0;
+    const float from = bipolar ? (start + end) * 0.5f : start;
+
+    juce::Path track;
+    track.addCentredArc (c.x, c.y, radius - 2.0f, radius - 2.0f, 0.0f, start, end, true);
+    g.setColour (border);
+    g.strokePath (track, juce::PathStrokeType (3.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    if (std::abs (ang - from) > 0.01f)
+    {
+        juce::Path val;
+        val.addCentredArc (c.x, c.y, radius - 2.0f, radius - 2.0f, 0.0f, juce::jmin (from, ang), juce::jmax (from, ang), true);
+        g.setColour (s.findColour (juce::Slider::rotarySliderFillColourId));
+        g.strokePath (val, juce::PathStrokeType (3.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+    const float capR = radius * 0.62f;
+    g.setColour (panelHi);
+    g.fillEllipse (c.x - capR, c.y - capR, capR * 2, capR * 2);
+    g.setColour (border);
+    g.drawEllipse (c.x - capR, c.y - capR, capR * 2, capR * 2, 1.0f);
+    const auto tip = c.getPointOnCircumference (capR * 0.85f, ang), base = c.getPointOnCircumference (capR * 0.3f, ang);
+    g.setColour (text);
+    g.drawLine ({ base, tip }, 2.0f);
+}
+
+void CrateEditor::Look::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour& colour, bool over, bool down)
+{
+    auto r = b.getLocalBounds().toFloat().reduced (0.5f);
+    auto fill = b.getToggleState() ? b.findColour (juce::TextButton::buttonOnColourId) : colour;
+    if (down)
+        fill = fill.darker (0.15f);
+    g.setColour (fill);
+    g.fillRoundedRectangle (r, 6.0f);
+    g.setColour (over ? b.findColour (juce::TextButton::buttonOnColourId) : border);
+    g.drawRoundedRectangle (r, 6.0f, 1.0f);
+}
+
 // ---------------------------------------------------------------- drag handle
 
 void CrateEditor::DragHandle::paint (juce::Graphics& g)
 {
     const bool ready = proc.getExportFile (index).existsAsFile();
-    g.setColour (ready ? accent : dim.withAlpha (0.4f));
-    g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (1.5f), 4.0f, 1.2f);
+    auto r = getLocalBounds().toFloat().reduced (0.5f);
+    g.setColour (juce::Colour (0xff1b1712));
+    g.fillRoundedRectangle (r, 6.0f);
+    g.setColour (ready ? accent : faint.withAlpha (0.5f));
+    g.drawRoundedRectangle (r, 6.0f, 1.0f);
     g.setFont (juce::FontOptions (12.0f));
     g.drawFittedText (proc.isRendering (index) ? "..." : "Drag", getLocalBounds(), juce::Justification::centred, 1);
 }
@@ -37,11 +110,50 @@ void CrateEditor::DragHandle::mouseDrag (const juce::MouseEvent& e)
     juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this);
 }
 
+// ---------------------------------------------------------------- waveform
+
+void CrateEditor::WaveView::paint (juce::Graphics& g)
+{
+    auto r = getLocalBounds().toFloat();
+    g.setColour (juce::Colours::black.withAlpha (0.3f));
+    g.fillRoundedRectangle (r, 7.0f);
+    const auto& pk = proc.getPeaks (index);
+    const bool audible = proc.isPickAudible (index);
+    if (pk.empty())
+    {
+        g.setColour (faint);
+        g.setFont (juce::FontOptions (11.5f));
+        g.drawFittedText (proc.getSlot (index).enabled ? "No pick yet" : "Slot off", getLocalBounds(), juce::Justification::centred, 1);
+        return;
+    }
+    const float w = r.getWidth(), h = r.getHeight(), mid = h * 0.5f;
+    const int n = (int) pk.size();
+    const float bw = w / (float) n;
+    g.setColour (colour.withAlpha (audible ? 0.95f : 0.35f));
+    for (int i = 0; i < n; ++i)
+    {
+        const float v = juce::jmax (0.04f, pk[(size_t) i]) * (mid - 4.0f);
+        g.fillRect (i * bw, mid - v, juce::jmax (1.0f, bw - 0.6f), v * 2.0f);
+    }
+    const float ph = proc.getPickPhase (index);
+    if (ph >= 0.0f)
+    {
+        g.setColour (text.withAlpha (audible ? 0.9f : 0.35f));
+        g.fillRect (ph * w - 1.0f, 0.0f, 2.0f, h);
+    }
+    g.setColour (faint);
+    g.setFont (juce::FontOptions (10.0f));
+    const int b = proc.getLoopBars (index);
+    if (b > 0)
+        g.drawText (juce::String (b) + (b == 1 ? " bar" : " bars"), getLocalBounds().reduced (6, 3), juce::Justification::bottomRight);
+}
+
 // ---------------------------------------------------------------- editor
 
 CrateEditor::CrateEditor (CrateProcessor& p)
     : AudioProcessorEditor (&p), proc (p)
 {
+    setLookAndFeel (&look);
     auto style = [] (juce::Label& l, float size, juce::Colour c)
     {
         l.setFont (juce::FontOptions (size));
@@ -49,6 +161,8 @@ CrateEditor::CrateEditor (CrateProcessor& p)
     };
 
     addAndMakeVisible (listen);
+    listen.setColour (juce::TextButton::buttonColourId, accent);
+    listen.setColour (juce::TextButton::textColourOffId, juce::Colour (0xff16120c));
     listen.onClick = [this]
     {
         if (proc.getListenState() != CrateProcessor::ListenState::idle)
@@ -62,15 +176,19 @@ CrateEditor::CrateEditor (CrateProcessor& p)
         bars.addItem (juce::String (b) + " bars", b);
     bars.setSelectedId (proc.getListenBars() == 4 || proc.getListenBars() == 16 ? proc.getListenBars() : 8, juce::dontSendNotification);
 
-    addAndMakeVisible (status);
-    style (status, 13.0f, dim);
+    for (auto* l : { &status, &library })
+    {
+        addAndMakeVisible (*l);
+        style (*l, 12.5f, dim);
+    }
     addAndMakeVisible (heard);
     style (heard, 15.0f, text);
-    addAndMakeVisible (library);
-    style (library, 13.0f, dim);
     addAndMakeVisible (tempo);
-    style (tempo, 13.0f, dim);
+    style (tempo, 15.0f, accent);
     tempo.setJustificationType (juce::Justification::centredRight);
+    addAndMakeVisible (beatLabel);
+    style (beatLabel, 15.0f, teal);
+    beatLabel.setJustificationType (juce::Justification::centredRight);
 
     addAndMakeVisible (indexBtn);
     indexBtn.onClick = [this] { chooseIndex(); };
@@ -80,10 +198,10 @@ CrateEditor::CrateEditor (CrateProcessor& p)
     saveBtn.onClick = [this] { chooseSaveFolder(); };
 
     addAndMakeVisible (key);
-    key.addItem ("Follow the Keys pick", 1);
+    key.addItem ("Key: follow the Keys pick", 1);
     for (int m = 0; m < 2; ++m)
         for (int r = 0; r < 12; ++r)
-            key.addItem (juce::String (crate::SHARP_NAMES[r]) + (m == 0 ? " major" : " minor"), 2 + m * 12 + r);
+            key.addItem ("Key: " + juce::String (crate::SHARP_NAMES[r]) + (m == 0 ? " major" : " minor"), 2 + m * 12 + r);
     key.onChange = [this]
     {
         if (updating)
@@ -97,103 +215,216 @@ CrateEditor::CrateEditor (CrateProcessor& p)
     addAndMakeVisible (unify);
     unify.onClick = [this] { if (! updating) proc.setUnifyKey (unify.getToggleState()); };
 
+    addAndMakeVisible (quantize);
+    quantize.addItem ("Switch on: now", 1);
+    quantize.addItem ("Switch on: next beat", 2);
+    quantize.addItem ("Switch on: next bar", 3);
+    quantize.onChange = [this] { if (! updating) proc.setQuantize (quantize.getSelectedId() - 1); };
+    quantize.setTooltip ("When an ON/OFF or solo change lands while your track plays");
+
+    addAndMakeVisible (rerollAll);
+    rerollAll.setColour (juce::TextButton::buttonColourId, accent);
+    rerollAll.setColour (juce::TextButton::textColourOffId, juce::Colour (0xff16120c));
+    rerollAll.onClick = [this] { proc.rerollAll(); };
+
     for (int i = 0; i < CrateProcessor::numSlots; ++i)
     {
-        auto& r = rows[(size_t) i];
-        r.use.setButtonText (proc.getSlot (i).label);
-        r.use.onClick = [this, i] { if (! updating) proc.setSlotEnabled (i, rows[(size_t) i].use.getToggleState()); };
-        r.picks.onChange = [this, i]
+        auto& c = cards[(size_t) i];
+        c.colour = partColour (proc.getSlot (i).type);
+        c.use.setButtonText (proc.getSlot (i).label);
+        c.use.setColour (juce::ToggleButton::textColourId, c.colour);
+        c.use.setColour (juce::ToggleButton::tickColourId, c.colour);
+        c.use.setTooltip ("Use this slot");
+        c.use.onClick = [this, i] { if (! updating) proc.setSlotEnabled (i, cards[(size_t) i].use.getToggleState()); };
+
+        c.on.setClickingTogglesState (true);
+        c.on.setColour (juce::TextButton::buttonOnColourId, c.colour);
+        c.on.setTooltip ("Bring it in or out while it plays");
+        c.on.onClick = [this, i] { proc.setPickOn (i, cards[(size_t) i].on.getToggleState()); refreshLive (i); };
+        c.solo.setClickingTogglesState (true);
+        c.solo.setColour (juce::TextButton::buttonOnColourId, c.colour);
+        c.solo.setTooltip ("Solo");
+        c.solo.onClick = [this, i] { proc.setPickSolo (i, cards[(size_t) i].solo.getToggleState()); };
+        c.lock.setClickingTogglesState (true);
+        c.lock.setColour (juce::TextButton::buttonOnColourId, c.colour);
+        c.lock.setTooltip ("Keep this pick when you press Reroll all");
+        c.lock.onClick = [this, i] { proc.setLocked (i, cards[(size_t) i].lock.getToggleState()); };
+
+        c.picks.onChange = [this, i]
         {
             if (updating)
                 return;
-            const int k = rows[(size_t) i].picks.getSelectedItemIndex();
+            const int k = cards[(size_t) i].picks.getSelectedItemIndex();
             const auto& list = proc.getRanked (i);
             if (k >= 0 && k < (int) list.size())
                 proc.choosePick (i, list[(size_t) k].sample->relPath);
         };
-        style (r.why, 12.0f, dim);
-        r.on.setClickingTogglesState (true);
-        r.on.setColour (juce::TextButton::buttonOnColourId, accent);
-        r.on.onClick = [this, i] { proc.setPickOn (i, rows[(size_t) i].on.getToggleState()); };
-        r.volume.setRange (0.0, 1.0);
-        r.volume.onValueChange = [this, i] { proc.setPickVolume (i, (float) rows[(size_t) i].volume.getValue()); };
-        r.next.onClick = [this, i] { proc.nextPick (i); };
-        r.handle = std::make_unique<DragHandle> (proc, i);
-        for (juce::Component* c : std::initializer_list<juce::Component*> { &r.use, &r.picks, &r.why, &r.on, &r.volume, &r.next, r.handle.get() })
-            addAndMakeVisible (c);
+        style (c.why, 11.5f, dim);
+        c.why.setJustificationType (juce::Justification::topLeft);
+        c.why.setMinimumHorizontalScale (1.0f);
+        style (c.meta, 11.0f, faint);
+
+        c.wave = std::make_unique<WaveView> (proc, i, c.colour);
+        c.wave->onClick = [this, i] { proc.setPickOn (i, ! proc.isPickOn (i)); refreshLive (i); };
+
+        for (auto* s : { &c.pan, &c.volume })
+        {
+            s->setColour (juce::Slider::rotarySliderFillColourId, c.colour);
+            s->setRotaryParameters (juce::MathConstants<float>::pi * 1.25f, juce::MathConstants<float>::pi * 2.75f, true);
+            s->setDoubleClickReturnValue (true, s == &c.pan ? 0.0 : 0.8);
+            s->setMouseDragSensitivity (160);
+        }
+        c.pan.setRange (-1.0, 1.0);
+        c.pan.onValueChange = [this, i] { proc.setPickPan (i, (float) cards[(size_t) i].pan.getValue()); refreshLive (i); };
+        c.volume.setRange (0.0, 1.5);
+        c.volume.onValueChange = [this, i] { proc.setPickVolume (i, (float) cards[(size_t) i].volume.getValue()); refreshLive (i); };
+        for (auto* l : { &c.panLabel, &c.volLabel })
+        {
+            style (*l, 10.5f, faint);
+            l->setJustificationType (juce::Justification::centred);
+        }
+
+        c.reroll.setColour (juce::TextButton::buttonColourId, c.colour.withAlpha (0.22f));
+        c.reroll.setColour (juce::TextButton::textColourOffId, text);
+        c.reroll.setTooltip ("Next best match for this slot");
+        c.reroll.onClick = [this, i] { proc.nextPick (i); };
+        c.handle = std::make_unique<DragHandle> (proc, i);
+
+        for (juce::Component* comp : std::initializer_list<juce::Component*> { &c.use, &c.on, &c.solo, &c.lock, &c.picks, &c.why, &c.meta, c.wave.get(),
+                                                                                &c.pan, &c.volume, &c.panLabel, &c.volLabel, &c.reroll, c.handle.get() })
+            addAndMakeVisible (comp);
     }
 
     proc.addChangeListener (this);
-    startTimerHz (8);
-    setSize (780, 560);
+    startTimerHz (30);
+    setSize (1140, 660);
     setResizable (true, true);
-    setResizeLimits (640, 500, 1400, 900);
+    setResizeLimits (900, 600, 1800, 1100);
     refresh();
 }
 
 CrateEditor::~CrateEditor()
 {
     proc.removeChangeListener (this);
+    setLookAndFeel (nullptr);
 }
 
 void CrateEditor::paint (juce::Graphics& g)
 {
     g.fillAll (bg);
-    g.setColour (panel);
-    g.fillRoundedRectangle (getLocalBounds().reduced (10).withTop (178).toFloat(), 8.0f);
+    // transport strip
+    g.setColour (juce::Colour (0xff1b1712));
+    g.fillRoundedRectangle (juce::Rectangle<float> (10.0f, 10.0f, (float) getWidth() - 20.0f, 132.0f), 12.0f);
+    g.setColour (border);
+    g.drawRoundedRectangle (juce::Rectangle<float> (10.0f, 10.0f, (float) getWidth() - 20.0f, 132.0f), 12.0f, 1.0f);
+    // brand
     g.setColour (accent);
-    g.setFont (juce::FontOptions (20.0f, juce::Font::bold));
-    g.drawText ("Crate Alchemist Listen", 16, 10, 400, 28, juce::Justification::centredLeft);
+    g.fillRoundedRectangle (22.0f, 20.0f, 30.0f, 30.0f, 8.0f);
+    g.setColour (juce::Colour (0xff16120c));
+    g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    g.drawText ("CA", 22, 20, 30, 30, juce::Justification::centred);
+    g.setColour (text);
+    g.setFont (juce::FontOptions (16.0f, juce::Font::bold));
+    g.drawText ("Crate Alchemist", 60, 18, 200, 20, juce::Justification::centredLeft);
+    g.setColour (faint);
+    g.setFont (juce::FontOptions (11.0f));
+    g.drawText ("LISTEN RACK", 60, 36, 200, 14, juce::Justification::centredLeft);
+
+    // cards
+    for (int i = 0; i < CrateProcessor::numSlots; ++i)
+    {
+        const auto& c = cards[(size_t) i];
+        const auto r = c.bounds.toFloat();
+        if (r.isEmpty())
+            continue;
+        const bool on = proc.getSlot (i).enabled;
+        juce::ColourGradient grad (panel.overlaidWith (c.colour.withAlpha (on ? 0.16f : 0.06f)), r.getX(), r.getY(), panel, r.getX(), r.getY() + r.getHeight() * 0.5f, false);
+        g.setGradientFill (grad);
+        g.fillRoundedRectangle (r, 14.0f);
+        g.setColour (c.colour.withAlpha (on ? 0.45f : 0.15f));
+        g.drawRoundedRectangle (r, 14.0f, 1.2f);
+        g.setColour (c.colour.withAlpha (on ? 0.9f : 0.3f));
+        g.fillRoundedRectangle (r.getX() + 14.0f, r.getY(), r.getWidth() - 28.0f, 3.0f, 1.5f);
+    }
 }
 
 void CrateEditor::resized()
 {
-    auto area = getLocalBounds().reduced (16);
-    area.removeFromTop (32);
+    auto area = getLocalBounds().reduced (22, 18);
 
-    auto top = area.removeFromTop (30);
-    listen.setBounds (top.removeFromLeft (110));
-    top.removeFromLeft (8);
-    bars.setBounds (top.removeFromLeft (100));
-    top.removeFromLeft (12);
-    tempo.setBounds (top.removeFromRight (140));
-    heard.setBounds (top);
-
-    status.setBounds (area.removeFromTop (24));
+    // transport strip
+    auto row1 = area.removeFromTop (34);
+    row1.removeFromLeft (200);
+    listen.setBounds (row1.removeFromLeft (100).reduced (0, 2));
+    row1.removeFromLeft (8);
+    bars.setBounds (row1.removeFromLeft (92).reduced (0, 4));
+    row1.removeFromLeft (14);
+    beatLabel.setBounds (row1.removeFromRight (70));
+    tempo.setBounds (row1.removeFromRight (120));
+    heard.setBounds (row1);
+    area.removeFromTop (6);
+    auto row2 = area.removeFromTop (28);
+    indexBtn.setBounds (row2.removeFromLeft (112));
+    row2.removeFromLeft (6);
+    folderBtn.setBounds (row2.removeFromLeft (132));
+    row2.removeFromLeft (10);
+    saveBtn.setBounds (row2.removeFromRight (100));
+    row2.removeFromRight (8);
+    quantize.setBounds (row2.removeFromRight (170));
+    row2.removeFromRight (8);
+    unify.setBounds (row2.removeFromRight (180));
+    row2.removeFromRight (4);
+    key.setBounds (row2.removeFromRight (190));
+    row2.removeFromRight (8);
+    library.setBounds (row2);
     area.removeFromTop (4);
+    status.setBounds (area.removeFromTop (22));
+    area.removeFromTop (18);
 
-    auto lib = area.removeFromTop (28);
-    indexBtn.setBounds (lib.removeFromLeft (120));
-    lib.removeFromLeft (8);
-    folderBtn.setBounds (lib.removeFromLeft (140));
-    lib.removeFromLeft (12);
-    library.setBounds (lib);
-    area.removeFromTop (8);
+    // reroll all along the bottom
+    auto foot = area.removeFromBottom (44);
+    rerollAll.setBounds (foot.removeFromLeft (180).reduced (0, 2));
+    area.removeFromBottom (12);
 
-    auto proj = area.removeFromTop (28);
-    key.setBounds (proj.removeFromLeft (190));
-    proj.removeFromLeft (12);
-    unify.setBounds (proj.removeFromLeft (200));
-    saveBtn.setBounds (proj.removeFromRight (110));
-
-    area.removeFromTop (22);
-    const int rowH = juce::jmax (52, area.getHeight() / CrateProcessor::numSlots);
-    for (auto& r : rows)
+    // the cards
+    const int gap = 12;
+    const int cw = (area.getWidth() - gap * (CrateProcessor::numSlots - 1)) / CrateProcessor::numSlots;
+    for (int i = 0; i < CrateProcessor::numSlots; ++i)
     {
-        auto row = area.removeFromTop (rowH).reduced (8, 4);
-        auto line = row.removeFromTop (26);
-        r.use.setBounds (line.removeFromLeft (90));
-        r.handle->setBounds (line.removeFromRight (56));
-        line.removeFromRight (6);
-        r.next.setBounds (line.removeFromRight (56));
-        line.removeFromRight (6);
-        r.volume.setBounds (line.removeFromRight (110));
-        line.removeFromRight (6);
-        r.on.setBounds (line.removeFromRight (44));
-        line.removeFromRight (8);
-        r.picks.setBounds (line);
-        r.why.setBounds (row.withTrimmedLeft (90).removeFromTop (20));
+        auto& c = cards[(size_t) i];
+        c.bounds = area.removeFromLeft (cw);
+        area.removeFromLeft (gap);
+        auto r = c.bounds.reduced (11, 12);
+
+        auto top = r.removeFromTop (24);
+        c.lock.setBounds (top.removeFromRight (48));
+        c.use.setBounds (top);
+        r.removeFromTop (6);
+        auto modes = r.removeFromTop (26);
+        c.on.setBounds (modes.removeFromLeft (54));
+        modes.removeFromLeft (6);
+        c.solo.setBounds (modes.removeFromLeft (30));
+        r.removeFromTop (8);
+        c.wave->setBounds (r.removeFromTop (juce::jlimit (56, 110, r.getHeight() / 4)));
+        r.removeFromTop (8);
+        c.picks.setBounds (r.removeFromTop (26));
+        r.removeFromTop (3);
+        c.meta.setBounds (r.removeFromTop (16));
+        auto footRow = r.removeFromBottom (30);
+        c.handle->setBounds (footRow.removeFromRight (52));
+        footRow.removeFromRight (6);
+        c.reroll.setBounds (footRow);
+        r.removeFromBottom (8);
+        auto knobs = r.removeFromBottom (70);
+        auto labels = knobs.removeFromBottom (14);
+        const int kw = knobs.getWidth() / 2;
+        c.pan.setBounds (knobs.removeFromLeft (kw).withSizeKeepingCentre (52, 52));
+        c.volume.setBounds (knobs.withSizeKeepingCentre (52, 52));
+        c.panLabel.setBounds (labels.removeFromLeft (kw));
+        c.volLabel.setBounds (labels);
+        c.why.setBounds (r.reduced (0, 2));
     }
+    repaint();
 }
 
 void CrateEditor::changeListenerCallback (juce::ChangeBroadcaster*) { refresh(); }
@@ -203,11 +434,23 @@ void CrateEditor::timerCallback()
     const auto st = proc.getListenState();
     if (st == CrateProcessor::ListenState::capturing)
         listen.setButtonText ("Stop " + juce::String (juce::roundToInt (proc.getListenProgress() * 100.0f)) + "%");
-    tempo.setText (juce::String (proc.getHostBpm(), 1) + " BPM (host)", juce::dontSendNotification);
+    tempo.setText (juce::String (proc.getHostBpm(), 1) + " BPM", juce::dontSendNotification);
+    if (proc.isHostPlaying())
+    {
+        const double ppq = juce::jmax (0.0, proc.getHostPpq());
+        beatLabel.setText (juce::String ((int) std::floor (ppq / 4.0) + 1) + "." + juce::String ((int) std::floor (std::fmod (ppq, 4.0)) + 1), juce::dontSendNotification);
+    }
+    else
+        beatLabel.setText ("stopped", juce::dontSendNotification);
     for (int i = 0; i < CrateProcessor::numSlots; ++i)
     {
-        refreshHint (i);
-        rows[(size_t) i].handle->repaint();
+        refreshLive (i);
+        cards[(size_t) i].wave->repaint();
+        if (proc.isRendering (i) || (juce::Time::getMillisecondCounter() / 125) % 8 == 0)
+        {
+            refreshHint (i);
+            cards[(size_t) i].handle->repaint();
+        }
     }
 }
 
@@ -224,16 +467,15 @@ void CrateEditor::refresh()
     status.setText (proc.getStatus(), juce::dontSendNotification);
 
     if (const auto& ref = proc.getReference())
-        heard.setText (juce::String (crate::noteNameFlat (ref->key.pc)) + " " + juce::String (ref->key.mode) + "  ·  "
+        heard.setText ("Heard: " + juce::String (crate::noteNameFlat (ref->key.pc)) + " " + juce::String (ref->key.mode) + ", "
                            + juce::String (ref->feel.brightnessLabel) + ", " + juce::String (ref->feel.busynessLabel),
                        juce::dontSendNotification);
     else
-        heard.setText ("Not listened yet", juce::dontSendNotification);
+        heard.setText ("Press Listen while your track plays", juce::dontSendNotification);
 
     auto& lib = proc.getLibrary();
     folderBtn.setColour (juce::TextButton::buttonColourId,
-                         lib.rootFolder() == juce::File() && ! lib.data().samples.empty() ? accent.darker (0.3f)
-                                                                                          : getLookAndFeel().findColour (juce::TextButton::buttonColourId));
+                         lib.rootFolder() == juce::File() && ! lib.data().samples.empty() ? accent.darker (0.3f) : juce::Colour (0xff1b1712));
     const int total = (int) lib.data().samples.size();
     library.setText (total == 0 ? juce::String ("No index file loaded")
                                 : juce::String (total) + " sounds" + (lib.rootFolder() == juce::File() ? juce::String (", pick your samples folder")
@@ -245,42 +487,72 @@ void CrateEditor::refresh()
     else
         key.setSelectedId (1, juce::dontSendNotification);
     unify.setToggleState (proc.getUnifyKey(), juce::dontSendNotification);
+    quantize.setSelectedId (proc.getQuantize() + 1, juce::dontSendNotification);
 
     for (int i = 0; i < CrateProcessor::numSlots; ++i)
-        refreshRow (i);
+        refreshCard (i);
+    repaint();
 }
 
-void CrateEditor::refreshRow (int i)
+void CrateEditor::refreshCard (int i)
 {
-    auto& r = rows[(size_t) i];
+    auto& c = cards[(size_t) i];
     const auto& slot = proc.getSlot (i);
-    r.use.setToggleState (slot.enabled, juce::dontSendNotification);
-    r.picks.clear (juce::dontSendNotification);
+    c.use.setToggleState (slot.enabled, juce::dontSendNotification);
+    c.picks.clear (juce::dontSendNotification);
     const auto& list = proc.getRanked (i);
     int selected = -1;
     for (size_t k = 0; k < list.size() && k < 200; ++k)
     {
         const auto& m = list[k];
-        r.picks.addItem (pickText (m, 0), (int) k + 1);
+        c.picks.addItem (pickText (m), (int) k + 1);
         if (m.sample->relPath == slot.pickPath)
             selected = (int) k;
     }
+    juce::String meta;
     if (selected >= 0)
-        r.picks.setSelectedItemIndex (selected, juce::dontSendNotification);
+    {
+        c.picks.setSelectedItemIndex (selected, juce::dontSendNotification);
+        const auto& s = *list[(size_t) selected].sample;
+        const double b = s.effBpm();
+        meta << (std::abs (b - std::round (b)) < 0.05 ? juce::String (juce::roundToInt (b)) : juce::String (b, 1)) << " bpm  ·  " << juce::String (s.effKey());
+    }
     else
-        r.picks.setTextWhenNothingSelected (slot.enabled ? (list.empty() ? "No matches yet" : "Pick a sound") : "Off");
+        c.picks.setTextWhenNothingSelected (slot.enabled ? (list.empty() ? "No matches yet" : "Pick a sound") : "Off");
+    c.meta.setText (meta, juce::dontSendNotification);
     refreshHint (i);
-    for (juce::Component* c : std::initializer_list<juce::Component*> { &r.picks, &r.on, &r.volume, &r.next, r.handle.get() })
-        c->setEnabled (slot.enabled);
-    r.on.setToggleState (proc.isPickOn (i), juce::dontSendNotification);
-    r.volume.setValue (proc.getPickVolume (i), juce::dontSendNotification);
-    r.handle->repaint();
+    for (juce::Component* comp : std::initializer_list<juce::Component*> { &c.picks, &c.on, &c.solo, &c.lock, &c.pan, &c.volume, &c.reroll, c.handle.get(), c.wave.get() })
+        comp->setEnabled (slot.enabled);
+    c.on.setToggleState (proc.isPickOn (i), juce::dontSendNotification);
+    c.solo.setToggleState (proc.isPickSolo (i), juce::dontSendNotification);
+    c.lock.setToggleState (proc.isLocked (i), juce::dontSendNotification);
+    c.pan.setValue (proc.getPickPan (i), juce::dontSendNotification);
+    c.volume.setValue (proc.getPickVolume (i), juce::dontSendNotification);
+    refreshLive (i);
+    c.handle->repaint();
 }
 
-// The line under a pick: why it was picked, or, when you can't hear it, why not.
+// The fast-changing bits: ON/OFF text, a blink while a switch waits for the beat, knob values.
+void CrateEditor::refreshLive (int i)
+{
+    auto& c = cards[(size_t) i];
+    const bool on = proc.isPickOn (i);
+    if (c.on.getToggleState() != on)
+        c.on.setToggleState (on, juce::dontSendNotification);
+    c.on.setButtonText (on ? "ON" : "OFF");
+    const bool pending = proc.isPickPending (i);
+    const bool blink = pending && (juce::Time::getMillisecondCounter() / 160) % 2 == 0;
+    c.on.setAlpha (blink ? 0.45f : 1.0f);
+    c.solo.setAlpha (pending && proc.isPickSolo (i) && blink ? 0.45f : 1.0f);
+    const float p = proc.getPickPan (i);
+    c.panLabel.setText (std::abs (p) < 0.01f ? "PAN  C" : "PAN  " + juce::String (juce::roundToInt (std::abs (p) * 100)) + (p < 0 ? "L" : "R"), juce::dontSendNotification);
+    c.volLabel.setText ("VOL  " + juce::String (juce::roundToInt (proc.getPickVolume (i) * 100)) + "%", juce::dontSendNotification);
+}
+
+// The lines under a pick: why it was picked, or, when you can't hear it, why not.
 void CrateEditor::refreshHint (int i)
 {
-    auto& r = rows[(size_t) i];
+    auto& c = cards[(size_t) i];
     const auto& slot = proc.getSlot (i);
     const crate::Match* pick = nullptr;
     for (const auto& m : proc.getRanked (i))
@@ -299,24 +571,26 @@ void CrateEditor::refreshHint (int i)
             case CrateProcessor::PickAudio::ready:
                 if (proc.isPickOn (i) && ! proc.isHostPlaying())
                     problem = "Press play in your DAW to hear it";
+                else if (proc.isPickOn (i) && ! proc.isPickAudible (i) && ! proc.isPickPending (i))
+                    problem = "Quiet because another card is soloed";
                 break;
             case CrateProcessor::PickAudio::none: break;
         }
     }
 
-    juce::String text = problem;
-    if (text.isEmpty() && pick != nullptr)
+    juce::String t = problem;
+    if (t.isEmpty() && pick != nullptr)
     {
         juce::StringArray why;
         for (const auto& w : pick->why)
             why.add (w);
         if (! pick->caution.empty())
             why.add (pick->caution);
-        text = why.joinIntoString ("  ·  ");
+        t = why.joinIntoString ("  ·  ");
     }
-    r.why.setColour (juce::Label::textColourId, problem.startsWith ("Silent") ? accent : dim);
-    if (r.why.getText() != text)
-        r.why.setText (text, juce::dontSendNotification);
+    c.why.setColour (juce::Label::textColourId, problem.startsWith ("Silent") ? accent : dim);
+    if (c.why.getText() != t)
+        c.why.setText (t, juce::dontSendNotification);
 }
 
 void CrateEditor::chooseIndex()

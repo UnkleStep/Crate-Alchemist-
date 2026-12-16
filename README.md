@@ -24,8 +24,11 @@ with ON and a fader, and you drag any pick straight out as a WAV.
    one you load in the web app).
 3. Press play in your DAW and press **Listen**. After 4, 8 or 16 bars it shows
    what it heard and fills the five rows.
-4. Turn picks ON and OFF while the track plays. They come in on the beat.
-   **Next** swaps a pick for the next best one, still in time.
+4. Turn picks ON and OFF while the track plays (the button or a click on the
+   card's waveform). The change lands on the next beat, the next bar, or
+   straight away, set by **Switch on**. Solo, pan and volume work the same
+   way. **Reroll** swaps a pick for the next best one, still in time;
+   **Reroll all** does every card that isn't locked.
 5. Drag the **Drag** handle onto a Maschine pad or a track, or press
    **Save all...** to write every pick as a 44.1 kHz, 24-bit WAV.
 
@@ -77,5 +80,7 @@ Upcycle's or Loopcloud's code, names or look.
 - `core/`: the matching core, plain C++17, no dependencies.
 - `tests/`: core tests, plus fixtures exported from the web app.
 - `plugin/Source/`: the JUCE plugin.
+- `web/`: the web app (slot-card rack). `web/crate-alchemist.html` is the
+  whole app in one file; see `web/README.md`.
 - `.github/workflows/build-windows.yml`: the Windows build.
 - `PLAN.md`: phases and what's next.

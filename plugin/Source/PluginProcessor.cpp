@@ -88,6 +88,7 @@ void CrateProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     if (bpm > 20.0 && bpm < 400.0)
         hostBpm.store (bpm);
     hostPlaying.store (playing);
+    hostPpq.store (ppq);
 
     // Listen: mono mixdown of what comes in, before the picks are added.
     int state = listenState.load();
@@ -283,6 +284,39 @@ void CrateProcessor::nextPick (int i)
     }
 }
 
+void CrateProcessor::rerollAll()
+{
+    std::set<std::string> taken;
+    for (int s = 0; s < numSlots; ++s)
+        if (slots[(size_t) s].enabled && locked[(size_t) s])
+            taken.insert (slots[(size_t) s].pickPath);
+    bool any = false;
+    for (int i = 0; i < numSlots; ++i)
+    {
+        auto& slot = slots[(size_t) i];
+        const auto& list = ranked[(size_t) i];
+        if (! slot.enabled || locked[(size_t) i] || list.empty())
+            continue;
+        size_t at = list.size() - 1;
+        for (size_t k = 0; k < list.size(); ++k)
+            if (list[k].sample->relPath == slot.pickPath)
+                at = k;
+        for (size_t step = 1; step <= list.size(); ++step)
+        {
+            const auto& m = list[(at + step) % list.size()];
+            if (taken.count (m.sample->relPath) == 0)
+            {
+                slot.pickPath = m.sample->relPath;
+                any = true;
+                break;
+            }
+        }
+        taken.insert (slot.pickPath);
+    }
+    if (any)
+        rerank (false);
+}
+
 void CrateProcessor::setSlotEnabled (int i, bool on)
 {
     slots[(size_t) i].enabled = on;
@@ -321,16 +355,20 @@ void CrateProcessor::renderSlot (int i)
     const auto* s = slot.pickPath.empty() ? nullptr : library.data().byPath (slot.pickPath);
     if (s == nullptr || ! slot.enabled)
     {
+        renderedKey[(size_t) i] = {};
+        peaks[(size_t) i].clear();
         audition.setLoop (i, nullptr);
-        exportFiles[(size_t) i] = {};
+        exportFiles[(size_t) i] = juce::File();
         pickAudio[(size_t) i] = PickAudio::none;
         return;
     }
     const auto file = library.fileFor (s->relPath);
     if (! file.existsAsFile())
     {
+        renderedKey[(size_t) i] = {};
+        peaks[(size_t) i].clear();
         audition.setLoop (i, nullptr);
-        exportFiles[(size_t) i] = {};
+        exportFiles[(size_t) i] = juce::File();
         pickAudio[(size_t) i] = library.rootFolder() == juce::File() ? PickAudio::noFolder : PickAudio::notFound;
         sendChangeMessage();
         return;
@@ -352,10 +390,16 @@ void CrateProcessor::renderSlot (int i)
                                        + keyText.replace ("#", "s").replace (" ", "")) + ".wav";
     const auto outFile = exportFolder.getChildFile (outName);
     const double hostRate = currentSampleRate;
+    // Same sound, tempo, pitch and rate as what's already playing: keep it.
+    const auto renderKey = file.getFullPathName() + "|" + juce::String (rq.targetBpm, 3) + "|" + juce::String (rq.sampleBpm, 3) + "|"
+                           + juce::String (rq.semitones) + "|" + juce::String (rq.bars) + "|" + juce::String (hostRate, 1);
+    if (renderKey == renderedKey[(size_t) i] && pickAudio[(size_t) i] == PickAudio::ready)
+        return;
+    renderedKey[(size_t) i] = {};
     pickAudio[(size_t) i] = PickAudio::loading;
     sendChangeMessage();
 
-    pool.addJob ([this, i, gen, file, rq, hostRate, outFile, a = alive]
+    pool.addJob ([this, i, gen, file, rq, hostRate, outFile, renderKey, a = alive]
     {
         crate::Channels in;
         double inRate = 0;
@@ -402,11 +446,32 @@ void CrateProcessor::renderSlot (int i)
             }
         }
 
-        juce::MessageManager::callAsync ([this, i, gen, a, loop, outFile, wrote]
+        // a small outline for the card's waveform
+        auto outline = std::make_shared<std::vector<float>> (240, 0.0f);
+        if (loop->getNumSamples() > 0)
+        {
+            const int len = loop->getNumSamples(), step = juce::jmax (1, len / 240);
+            float top = 1.0e-6f;
+            for (int x = 0; x < 240; ++x)
+            {
+                float pk = 0.0f;
+                for (int k = x * step; k < juce::jmin (len, (x + 1) * step); k += 2)
+                    pk = juce::jmax (pk, std::abs (loop->getSample (0, k)));
+                (*outline)[(size_t) x] = pk;
+                top = juce::jmax (top, pk);
+            }
+            for (auto& v : *outline)
+                v /= top;
+        }
+
+        juce::MessageManager::callAsync ([this, i, gen, a, loop, outFile, wrote, outline, renderKey, bars = rq.bars]
         {
             if (! a->load() || gen != renderGen[(size_t) i])
                 return;
             const bool ok = loop->getNumSamples() > 0;
+            peaks[(size_t) i] = ok ? *outline : std::vector<float>();
+            loopBars[(size_t) i] = bars;
+            renderedKey[(size_t) i] = ok ? renderKey : juce::String();
             audition.setLoop (i, ok ? std::make_unique<juce::AudioBuffer<float>> (*loop) : nullptr);
             exportFiles[(size_t) i] = wrote ? outFile : juce::File();
             pickAudio[(size_t) i] = ok ? PickAudio::ready : PickAudio::unreadable;
@@ -522,6 +587,7 @@ void CrateProcessor::getStateInformation (juce::MemoryBlock& destData)
     xml.setAttribute ("bars", listenBars);
     xml.setAttribute ("unify", project.unifyKey);
     xml.setAttribute ("key", project.manualKey ? keyName (*project.manualKey) : juce::String());
+    xml.setAttribute ("quantize", audition.getQuantize());
     if (reference)
         xml.createNewChildElement ("Reference")->addTextElement (reference->toJson().dump());
     for (int i = 0; i < numSlots; ++i)
@@ -532,6 +598,9 @@ void CrateProcessor::getStateInformation (juce::MemoryBlock& destData)
         e->setAttribute ("pick", juce::String (slots[(size_t) i].pickPath));
         e->setAttribute ("on", audition.isOn (i));
         e->setAttribute ("vol", (double) audition.getVolume (i));
+        e->setAttribute ("pan", (double) audition.getPan (i));
+        e->setAttribute ("solo", audition.isSolo (i));
+        e->setAttribute ("locked", locked[(size_t) i]);
     }
     copyXmlToBinary (xml, destData);
 }
@@ -548,6 +617,7 @@ void CrateProcessor::setStateInformation (const void* data, int sizeInBytes)
             return;
         listenBars = xml->getIntAttribute ("bars", 8);
         project.unifyKey = xml->getBoolAttribute ("unify", true);
+        audition.setQuantize (xml->getIntAttribute ("quantize", AuditionEngine::beat));
         if (auto k = crate::parseKey (xml->getStringAttribute ("key").toStdString()))
             project.manualKey = *k;
         else
@@ -567,6 +637,9 @@ void CrateProcessor::setStateInformation (const void* data, int sizeInBytes)
             slots[(size_t) i].pickPath = e->getStringAttribute ("pick").toStdString();
             audition.setOn (i, e->getBoolAttribute ("on", false));
             audition.setVolume (i, (float) e->getDoubleAttribute ("vol", 0.8));
+            audition.setPan (i, (float) e->getDoubleAttribute ("pan", 0.0));
+            audition.setSolo (i, e->getBoolAttribute ("solo", false));
+            locked[(size_t) i] = e->getBoolAttribute ("locked", false);
         }
         const juce::File root (xml->getStringAttribute ("root"));
         const juce::File index (xml->getStringAttribute ("index"));

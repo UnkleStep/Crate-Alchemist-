@@ -67,6 +67,7 @@ public:
 
     const std::optional<crate::Profile>& getReference() const { return reference; }
     double getHostBpm() const { return hostBpm.load(); }
+    double getHostPpq() const { return hostPpq.load(); }
 
     void setProjectKey (std::optional<crate::Key> key);
     std::optional<crate::Key> getProjectKey() const { return project.manualKey; }
@@ -83,6 +84,24 @@ public:
     bool isPickOn (int slot) const { return audition.isOn (slot); }
     void setPickVolume (int slot, float v) { audition.setVolume (slot, v); }
     float getPickVolume (int slot) const { return audition.getVolume (slot); }
+    void setPickSolo (int slot, bool on) { audition.setSolo (slot, on); }
+    bool isPickSolo (int slot) const { return audition.isSolo (slot); }
+    void setPickPan (int slot, float p) { audition.setPan (slot, p); }
+    float getPickPan (int slot) const { return audition.getPan (slot); }
+    bool isPickPending (int slot) const { return audition.isPending (slot); }
+    bool isPickAudible (int slot) const { return audition.isAudible (slot); }
+    float getPickPhase (int slot) const { return audition.getPhase (slot); }
+    void setQuantize (int q) { audition.setQuantize (q); }
+    int getQuantize() const { return audition.getQuantize(); }
+
+    // Lock keeps a pick when you press Reroll all.
+    void setLocked (int slot, bool on) { locked[(size_t) slot] = on; }
+    bool isLocked (int slot) const { return locked[(size_t) slot]; }
+    // New picks for every slot that's in use and not locked.
+    void rerollAll();
+    // A small outline of the rendered loop, for the card's waveform.
+    const std::vector<float>& getPeaks (int slot) const { return peaks[(size_t) slot]; }
+    int getLoopBars (int slot) const { return loopBars[(size_t) slot]; }
 
     // The rendered WAV for drag-out (44.1 kHz, 24-bit), or a non-existent File while it renders.
     juce::File getExportFile (int slot) const { return exportFiles[(size_t) slot]; }
@@ -127,6 +146,7 @@ private:
     // Host transport, written by the audio thread.
     std::atomic<double> hostBpm { 120.0 };
     std::atomic<bool> hostPlaying { false };
+    std::atomic<double> hostPpq { 0.0 };
     double renderedBpm = 0.0, lastSeenBpm = 0.0;
     int bpmSteadyTicks = 0;
     double currentSampleRate = 44100.0;
@@ -139,6 +159,10 @@ private:
     std::array<PickAudio, numSlots> pickAudio {};
     bool scanning = false;
     std::array<juce::File, numSlots> exportFiles;
+    std::array<juce::String, numSlots> renderedKey;
+    std::array<bool, numSlots> locked {};
+    std::array<std::vector<float>, numSlots> peaks;
+    std::array<int, numSlots> loopBars {};
     juce::File exportFolder;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CrateProcessor)
